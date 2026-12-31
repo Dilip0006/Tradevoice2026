@@ -32,6 +32,52 @@ UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; 
 VOICE = os.getenv("TELUGU_VOICE", "te-IN-ShrutiNeural")
 TRUSTED = ("nasa.gov", "noaa.gov", "usgs.gov", "si.edu", "nps.gov", "britannica.com", "nationalgeographic.com", "worldwildlife.org", "science.org", "edu", "gov", "int")
 
+# Curated official source pages and facts used to constrain AI-generated scripts.
+# URLs were checked against the publishers' current pages.
+SOURCE_CATALOG = {
+    "solar_system": {
+        "name": "NASA — Solar System Facts",
+        "url": "https://science.nasa.gov/solar-system/solar-system-facts/",
+        "facts": "The solar system has one star, eight planets, five officially named dwarf planets, hundreds of moons, and thousands of asteroids and comets. It formed about 4.6 billion years ago."
+    },
+    "moon": {
+        "name": "NASA — Moon Facts",
+        "url": "https://science.nasa.gov/moon/facts/",
+        "facts": "The Moon rotates in about the same time it takes to orbit Earth, roughly 27 days; because Earth also moves around the Sun, the cycle from our perspective is about 29 days. The Moon likely formed after a Mars-sized body collided with early Earth."
+    },
+    "sun": {
+        "name": "NASA — Sun Facts",
+        "url": "https://science.nasa.gov/sun/facts/",
+        "facts": "Above the Sun's visible surface are the chromosphere and the huge corona. Solar prominences, flares, and coronal mass ejections are features of the Sun; some eruptions can send energy and particles toward Earth."
+    },
+    "coral": {
+        "name": "NOAA — Are Corals Animals or Plants?",
+        "url": "https://oceanservice.noaa.gov/facts/coral.html",
+        "facts": "Corals are animals, not plants. Many live in partnership with plant-like algae. Under stress, corals can expel these algae and turn white in a process called bleaching; bleaching does not automatically mean the coral is dead."
+    },
+    "earthquake": {
+        "name": "U.S. Geological Survey — What Is an Earthquake?",
+        "url": "https://www.usgs.gov/faqs/what-earthquake-and-what-causes-them-happen",
+        "facts": "An earthquake is caused by a sudden slip on a fault. Tectonic plates move slowly; when built-up stress overcomes friction along a fault, energy travels through Earth's crust as seismic waves."
+    },
+    "sloth": {
+        "name": "Smithsonian — Six Fascinating Animals",
+        "url": "https://www.si.edu/stories/peek-six-animals-smithsonian",
+        "facts": "Smithsonian researchers study sloths and their unusual relationships with algae and moths. A documented study describes three-toed sloths making a risky trip to the forest floor about once a week to defecate; moths and algae are part of the ecological relationship described."
+    },
+    "animals": {
+        "name": "Smithsonian National Museum of Natural History — Animals",
+        "url": "https://naturalhistory.si.edu/explore/animals",
+        "facts": "Animals have many adaptations that help them live in different environments. The Smithsonian page explores animal diversity and research stories, including giant squid and whales."
+    },
+    "nature": {
+        "name": "U.S. National Park Service — Explore Nature in Parks",
+        "url": "https://www.nps.gov/articles/000/explore-nature-in-parks.htm",
+        "facts": "National parks protect and showcase geological features, wetlands, glaciers, wildlife, and dark night skies. Use broad, non-numeric observations about these subjects; do not invent measurements."
+    }
+}
+
+
 
 def required(name: str) -> str:
     value = os.getenv(name, "").strip()
@@ -119,43 +165,61 @@ def gemini(prompt: str) -> dict:
 
 def make_idea(history: list[str]) -> dict:
     avoid = "\n".join("- " + x for x in history[-40:]) or "- none"
+    source_options = "\n".join(
+        f"- source_id: {source_id}\n  publisher: {item['name']}\n  URL: {item['url']}\n  allowed facts: {item['facts']}"
+        for source_id, item in SOURCE_CATALOG.items()
+    )
     prompt = f"""
-Write ONE original short-video idea for Telugu-speaking viewers in India.
-Choose evergreen science, nature, animal, space, geography or everyday-science facts.
-Do not repeat these topics:
+Create ONE original short-video idea in Telugu for viewers in India.
+Choose exactly ONE source from this vetted catalogue and base the entire factual claim on that source.
+Do not use any factual claim, date, number, comparison, or explanation that is not supported by the selected source.
+Do not invent sources or URLs. The Python program attaches the selected official source link.
+Vetted source catalogue:
+{source_options}
+
+Do not repeat these recent topics:
 {avoid}
 
-Return JSON fields:
-topic (short English label), title (Telugu, max 70 chars),
-narration (spoken Telugu script, 18-45 words), description (2 Telugu sentences),
-hashtags (up to 8), sources (array of name + exact HTTPS URL),
-visual_keywords (exactly 3 short English search phrases for documentary photos).
-Use a real source page from NASA, NOAA, USGS, Smithsonian, National Park Service,
-Britannica, National Geographic, WWF, Science or a university.
-Do not fabricate links. Links are checked. Avoid advice, political/breaking claims,
-dangerous instructions, copyrighted characters and false clickbait.
+Return valid JSON with these exact fields:
+source_id (exactly one ID from the catalogue),
+topic (short unique English label),
+title (Telugu, max 70 characters),
+narration (spoken Telugu script, 18-45 whitespace-separated words),
+description (2 concise Telugu sentences),
+hashtags (array of up to 8 short hashtags),
+visual_keywords (exactly 3 short English Wikimedia Commons photo-search phrases).
+Make the narration engaging but accurate. Explain one surprising fact clearly.
+Avoid medical, financial, political, breaking-news, dangerous how-to, and sensational claims.
 """
     last = None
-    for attempt in range(3):
+    for attempt in range(5):
         try:
-            idea = gemini(prompt + f"\nAttempt {attempt + 1}.")
-            for key in ("topic", "title", "narration", "description"):
+            idea = gemini(prompt + f"\nAttempt {attempt + 1}. Return JSON only.")
+            for key in ("source_id", "topic", "title", "narration", "description"):
                 if not isinstance(idea.get(key), str) or not idea[key].strip():
                     raise ValueError(f"Missing {key}")
+            source_id = idea["source_id"].strip()
+            if source_id not in SOURCE_CATALOG:
+                raise ValueError(f"Unknown source_id: {source_id}")
             if not 18 <= len(idea["narration"].split()) <= 45:
                 raise ValueError("Narration should be 18–45 words")
             if idea["topic"].lower() in {x.lower() for x in history[-40:]}:
                 raise ValueError("Repeated topic")
             if not isinstance(idea.get("visual_keywords"), list) or len(idea["visual_keywords"]) != 3:
                 raise ValueError("Need 3 visual keywords")
-            idea["sources"] = verify_sources(idea.get("sources", []))
-            if not idea["sources"]:
-                raise ValueError("No source passed domain and reachability checks")
+            idea["sources"] = [{
+                "name": SOURCE_CATALOG[source_id]["name"],
+                "url": SOURCE_CATALOG[source_id]["url"],
+            }]
+            idea["hashtags"] = idea.get("hashtags", []) if isinstance(idea.get("hashtags", []), list) else []
             return idea
         except (ValueError, KeyError, IndexError, TypeError, requests.RequestException, json.JSONDecodeError) as exc:
             last = exc
-            log.warning("Script validation retry %s: %s", attempt + 1, exc)
-    raise RuntimeError(f"Could not generate a verified script: {last}")
+            if attempt < 4:
+                delay = min(2 ** (attempt + 1), 16)
+                log.warning("Script validation retry %s/5 in %ss: %s", attempt + 1, delay, exc)
+                time.sleep(delay)
+    raise RuntimeError(f"Could not generate a validated script after 5 attempts: {last}")
 
 
 def find_commons_image(query: str, path: Path) -> dict:
