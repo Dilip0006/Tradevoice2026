@@ -33,8 +33,8 @@ COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; educational project)"
 VOICE = os.getenv("TELUGU_VOICE", "te-IN-MohanNeural")
 MIN_VIDEO_SECONDS = 150.0
-MIN_NARRATION_WORDS = 160
-MAX_NARRATION_WORDS = 260
+MIN_NARRATION_WORDS = 180
+MAX_NARRATION_WORDS = 480
 BUSINESS_VISUAL_COUNT = 8
 VIDEO_WIDTH = 720
 VIDEO_HEIGHT = 1280
@@ -218,10 +218,7 @@ def compose_narration(idea: dict) -> str:
         "అందుకే ముందుగా మాట్లాడండి, చిన్నగా పరీక్షించండి, తర్వాతే పెట్టుబడి పెట్టండి. ఇదే తెలివైన వ్యాపార పద్ధతి.",
     ]
     text_value = " ".join(part.strip() for part in script_parts if part and part.strip())
-    words = text_value.split()
-    if len(words) > 260:
-        text_value = " ".join(words[:260]).rstrip(" ,;") + "."
-    if len(text_value.split()) < 160:
+    if len(text_value.split()) < MIN_NARRATION_WORDS:
         text_value += (
             " ఒకే సారి ఎక్కువ సరుకు కొనకండి. అవసరమైనప్పుడు మాత్రమే తయారు చేయండి లేదా సేవ ఇవ్వండి. "
             "కస్టమర్ల అభిప్రాయం విని ధరను, విధానాన్ని మార్చుకోండి. చిన్న ప్రయత్నం మనకు పెద్ద నష్టాన్ని తప్పిస్తుంది."
@@ -326,7 +323,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                 raise ValueError("Video title must be a clear English title")
             idea["narration"] = compose_narration(idea)
             if not MIN_NARRATION_WORDS <= len(idea["narration"].split()) <= MAX_NARRATION_WORDS:
-                raise ValueError(f"Composed narration must be 160-260 words; got {len(idea['narration'].split())}")
+                raise ValueError(f"Composed narration must be 180-480 words; got {len(idea['narration'].split())}")
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
             source_ids = idea.get("source_ids")
