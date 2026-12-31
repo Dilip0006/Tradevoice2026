@@ -5,8 +5,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, build_monthly_calculation, compose_narration,
-    create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, build_monthly_calculation,
+    validate_startup_cost_breakdown, compose_narration, create_business_slides,
+    has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp,
     _body_font, _font_for_word, _wrap_mixed_text,
 )
 
@@ -43,6 +44,7 @@ class FreePipelineTests(unittest.TestCase):
             "innovation_mechanism": "ఇంటివద్దకు పరికరాల అద్దె సేవను తీసుకెళ్లడం.",
             "what_existing_options_miss": "దుకాణానికి వెళ్లే సమయం ఆదా కాదు.",
             "repeat_customer_reason": "ప్రతి నెల కొత్త పరికరాలు అవసరం అవుతాయి.",
+            "seasonality": "పరికరాలకు సంవత్సరం పొడవునా అవసరం ఉంటుంది.",
             "estimated_startup_budget": "₹2,000–₹3,000",
             "target_customer": "చిన్న పట్టణాల్లో ఉన్న కుటుంబాలు.",
             "problem": "వారికి సమయం తక్కువగా ఉంటుంది.",
@@ -52,7 +54,7 @@ class FreePipelineTests(unittest.TestCase):
             "pricing_and_payment": "ఒక్కసారి వాడటానికి రూ. 100. ఇచ్చేటప్పుడు చెల్లించాలి.",
             "nearby_competitor_check": "దగ్గరలోని మూడు దుకాణాల్లో ధరలు, సమయం అడిగి పోల్చాలి.",
             "why_different": "సేవను ఇంటి దగ్గరే అందించడం.",
-            "cost_breakdown": ["మొదటి ఖర్చు ₹500", "రెండవ ఖర్చు ₹700", "ప్యాకింగ్ ₹300"],
+            "cost_breakdown": ["5 × 100 = 500 — మొదటి ఖర్చు", "7 × 100 = 700 — రెండవ ఖర్చు", "6 × 100 = 600 — ప్యాకింగ్"],
             "revenue_model": "ఒక్క సేవకు ₹50 తీసుకోవడం.",
             "sample_monthly_calculation": "20 సేవలు × ₹50 = ₹1,000 ఆదాయం.",
             "customer_getting_plan": "మొదటి కస్టమర్లను పొరుగువారిలో వెతకాలి.",
@@ -72,6 +74,7 @@ class FreePipelineTests(unittest.TestCase):
         idea = {
             "problem": "చిన్న పట్టణాల్లో కుటుంబాలకు ఇంటి పరికరాలు అప్పుడప్పుడు మాత్రమే అవసరం అవుతాయి.",
             "solution": "అవసరమైన పరికరాలను ఒక రోజు లేదా రెండు రోజులకు అద్దెకు ఇంటికే అందించడం.",
+            "seasonality": "ఇంటి పనులకు సంవత్సరం పొడవునా పరికరాలు అవసరం అవుతాయి.",
             "how_customer_uses_it": "వారు ఫోన్ చేసి పరికరాన్ని అడుగుతారు. మనం ఇంటికి అందిస్తాం. పని అయిపోయాక తిరిగి తీసుకుంటాం.",
             "reusable_vs_consumable": "పరికరాలు తిరిగి వస్తాయి. పాడైన చిన్న భాగాలు మార్చాలి.",
             "pricing_and_payment": "ఒక్క రోజు అద్దె రూ. 200. ముందుగా చెల్లించాలి. పరికరం తిరిగి ఇచ్చాక హామీ డబ్బు ఇస్తాం.",
@@ -100,6 +103,7 @@ class FreePipelineTests(unittest.TestCase):
         self.assertIn("పరికరాలు", text)
         self.assertIn("రూ. 6,000", text)
         self.assertIn("రూ. 4,000", text)
+        self.assertIn("హామీ డబ్బు మీ ఆదాయం కాదు", text)
 
 
     def test_telugu_script_and_simple_vocabulary(self):
@@ -149,6 +153,41 @@ class FreePipelineTests(unittest.TestCase):
         }
         with self.assertRaises(ValueError):
             build_monthly_calculation(idea)
+
+    def test_startup_cost_lines_match_estimate(self):
+        idea = {
+            "estimated_startup_budget": "₹2,000–₹2,500",
+            "cost_breakdown": [
+                "10 × 100 = 1000 — గుడ్డ",
+                "5 × 100 = 500 — సంచులు",
+                "100 × 5 = 500 — కరపత్రాలు",
+            ],
+        }
+        self.assertEqual(validate_startup_cost_breakdown(idea), 2000)
+
+    def test_startup_cost_line_math_must_be_valid(self):
+        idea = {
+            "estimated_startup_budget": "₹2,000–₹2,500",
+            "cost_breakdown": [
+                "10 × 100 = 900 — గుడ్డ",
+                "5 × 100 = 500 — సంచులు",
+                "100 × 5 = 500 — కరపత్రాలు",
+            ],
+        }
+        with self.assertRaises(ValueError):
+            validate_startup_cost_breakdown(idea)
+
+    def test_startup_cost_total_must_match_budget(self):
+        idea = {
+            "estimated_startup_budget": "₹2,000–₹2,500",
+            "cost_breakdown": [
+                "5 × 100 = 500 — గుడ్డ",
+                "5 × 100 = 500 — సంచులు",
+                "100 × 5 = 500 — కరపత్రాలు",
+            ],
+        }
+        with self.assertRaises(ValueError):
+            validate_startup_cost_breakdown(idea)
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
