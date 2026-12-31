@@ -360,15 +360,15 @@ def write_srt(text: str, total: float, path: Path, title: str = "") -> None:
     cursor, entries = 0.0, []
     index = 1
     if title:
-        entries.append("1\\n00:00:00,000 --> 00:00:06,000\\n{\\\\an8}" + title + "\\n")
+        entries.append("1\n00:00:00,000 --> 00:00:06,000\n{\\an8}" + title + "\n")
         index = 2
     total_weight = sum(weights)
     for offset, (chunk, weight) in enumerate(zip(chunks, weights)):
         end = total if offset == len(chunks) - 1 else cursor + total * weight / total_weight
-        entries.append(f"{index}\\n{stamp(cursor)} --> {stamp(end)}\\n{chunk}\\n")
+        entries.append(f"{index}\n{stamp(cursor)} --> {stamp(end)}\n{chunk}\n")
         cursor = end
         index += 1
-    path.write_text("\\n".join(entries), encoding="utf-8")
+    path.write_text("\n".join(entries), encoding="utf-8")
 
 
 def render(images: list[Path], voice: Path, narration: str, output: Path, title: str = "") -> None:
