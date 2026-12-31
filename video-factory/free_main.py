@@ -31,8 +31,8 @@ COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; educational project)"
 VOICE = os.getenv("TELUGU_VOICE", "te-IN-MohanNeural")
 MIN_VIDEO_SECONDS = 150.0
-MIN_NARRATION_WORDS = 240
-MAX_NARRATION_WORDS = 300
+MIN_NARRATION_WORDS = 160
+MAX_NARRATION_WORDS = 260
 BUSINESS_VISUAL_COUNT = 8
 TRUSTED = ("nasa.gov", "noaa.gov", "usgs.gov", "si.edu", "nps.gov", "britannica.com", "nationalgeographic.com", "worldwildlife.org", "science.org", "edu", "gov", "int")
 
@@ -208,7 +208,7 @@ first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
 test_before_spending (simple Telugu; a low-cost way to check demand before investing),
-narration (a natural, friendly, spoken Telugu explanation for a 5th-standard student, 240 to 300 whitespace-separated words; explain the problem, idea, who pays, startup cost, cost items, one sample earning calculation, first steps, first customers, risks and a simple test. Use short sentences, familiar Indian examples, pauses and a conversational storyteller voice. Avoid robotic headings and avoid difficult English words; explain any necessary English word in Telugu),
+narration (a natural, friendly, spoken Telugu explanation for a 5th-standard student, 160 to 260 whitespace-separated words; explain the problem, idea, who pays, startup cost, cost items, one sample earning calculation, first steps, first customers, risks and a simple test. Use short sentences, familiar Indian examples, pauses and a conversational storyteller voice. Avoid robotic headings and avoid difficult English words; explain any necessary English word in Telugu),
 description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
 visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
@@ -231,7 +231,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
                 raise ValueError("Video title must be a clear English title")
             if not MIN_NARRATION_WORDS <= len(idea["narration"].split()) <= MAX_NARRATION_WORDS:
-                raise ValueError(f"Narration must be 240-300 words; got {len(idea['narration'].split())}")
+                raise ValueError(f"Narration must be 160-260 words; got {len(idea['narration'].split())}")
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
             source_ids = idea.get("source_ids")
