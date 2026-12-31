@@ -6,7 +6,7 @@ This is the free-first version of the India-first small-business idea video gene
 
 - Gemini API Free Tier: generates one differentiated Indian small-business idea, an English title, a simple Telugu narration and a practical plan with startup costs, pricing, sample calculations, first customers, a 30-day start plan and risks. Estimates are examples, not guaranteed earnings.
 - Edge TTS: Telugu (India) male Mohan neural voice (`te-IN-MohanNeural`) with a slightly slower, conversational delivery. It needs no API key, but it is not a guaranteed unlimited production API; service availability and terms can change.
-- Wikimedia Commons: finds eight open-licensed business visuals and records each image's author, licence and file-page URL for attribution.
+- Pillow and FFmpeg: create eight original business-specific infographic scenes from the idea's customer, problem, solution, costs, sample revenue, first customers, 30-day plan and risks. No unrelated stock photographs are inserted.
 - FFmpeg: creates an approximately 2–3 minute vertical 720×1280 MP4, with slow zoom/pan, an English opening title, Telugu subtitles and male Telugu narration.
 - GitHub Actions: scheduled runs use standard runners in this public repository, which GitHub currently lists as free.
 
@@ -21,7 +21,7 @@ Each video contains:
 2. One new small-business idea suitable for testing in India.
 3. A 160–260 word, easy Telugu explanation aimed at a 5th-standard reading level.
 4. A startup-budget estimate, cost breakdown, sample earning calculation, first-customer plan, first-30-days checklist, risks and a low-cost demand test.
-5. Eight open-licensed visuals, slow camera movement and Telugu subtitles.
+5. Eight original business-specific infographic scenes, slow camera movement and Telugu subtitles.
 6. A male Telugu neural voice and a 9:16 vertical MP4.
 
 Official references (Udyam, ONDC, FSSAI, GeM and the Warangal food-processing incubation centre) are included only for the specific background they support. Business costs and earnings are illustrative estimates, not verified market averages or promises. Check local prices, demand and any legal requirements before investing.
