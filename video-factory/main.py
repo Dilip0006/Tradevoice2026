@@ -10,6 +10,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 
 import requests
@@ -162,8 +163,8 @@ def validate_idea(idea: dict) -> dict:
             raise ValueError(f"Generated idea is missing: {field}")
 
     narration_words = idea["narration"].split()
-    if not 18 <= len(narration_words) <= 80:
-        raise ValueError("Narration must contain between 18 and 80 Telugu words.")
+    if not 18 <= len(narration_words) <= 45:
+        raise ValueError("Narration must contain between 18 and 45 Telugu words.")
 
     scenes = idea.get("scenes")
     if not isinstance(scenes, list) or len(scenes) != 3:
@@ -212,7 +213,7 @@ Return a JSON object with exactly these fields:
   "topic": "short English topic label",
   "title": "catchy Telugu title, maximum 70 characters",
   "hook": "one short Telugu opening line",
-  "narration": "natural spoken Telugu script, 18 to 80 words, easy to pronounce",
+  "narration": "natural spoken Telugu script, 18 to 45 words, easy to pronounce",
   "description": "2 short Telugu sentences explaining the fact",
   "hashtags": ["#TeluguFacts", "#Science"],
   "sources": [{{"name": "credible source name", "url": "exact HTTPS source page URL"}}],
@@ -464,7 +465,6 @@ def youtube_publish(video_path: Path, idea: dict, caption: str) -> str:
         },
         "status": {
             "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
         },
     }
     media = MediaFileUpload(
@@ -590,7 +590,7 @@ def publish_if_enabled(video_path: Path, idea: dict) -> list[str]:
 
 def create_video(history: list[str]) -> tuple[str, dict]:
     idea = generate_idea(history)
-    day = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    day = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     filename = f"{day}-{slugify(idea['topic'])}-{int(time.time())}.mp4"
     output_path = OUTPUT_DIR / day / filename
 
