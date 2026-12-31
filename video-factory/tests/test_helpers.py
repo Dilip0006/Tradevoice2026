@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp, _body_font,
 )
 
 
@@ -93,6 +93,11 @@ class FreePipelineTests(unittest.TestCase):
             simple_telugu("AMC subscription"),
             "ఏడాది సేవా ఒప్పందం నెలవారీ సభ్యత్వం",
         )
+
+
+    def test_english_business_name_uses_latin_font(self):
+        font = _body_font("Panta Sambara Kit Hub", 26)
+        self.assertIn("DejaVu Sans", font.getname()[0])
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
