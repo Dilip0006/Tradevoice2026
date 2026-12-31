@@ -115,7 +115,7 @@ def licence_ok(value: str) -> bool:
     if not name:
         return False
     # Reject non-commercial and no-derivatives variants, including long-form labels.
-    if re.search(r"non[- ]?commercial|no[- ]?derivatives|noderivs|\\b(?:nc|nd)\\b", name):
+    if re.search(r"non[- ]?commercial|no[- ]?derivatives|noderivs|\b(?:nc|nd)\b", name):
         return False
     # Commons uses both short labels (CC BY-SA 4.0) and long labels
     # (Attribution-ShareAlike 4.0 International).
