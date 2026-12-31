@@ -29,51 +29,36 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; educational project)"
-VOICE = os.getenv("TELUGU_VOICE", "te-IN-ShrutiNeural")
+VOICE = os.getenv("TELUGU_VOICE", "te-IN-MohanNeural")
 TRUSTED = ("nasa.gov", "noaa.gov", "usgs.gov", "si.edu", "nps.gov", "britannica.com", "nationalgeographic.com", "worldwildlife.org", "science.org", "edu", "gov", "int")
 
 # Curated official source pages and facts used to constrain AI-generated scripts.
 # URLs were checked against the publishers' current pages.
 SOURCE_CATALOG = {
-    "solar_system": {
-        "name": "NASA — Solar System Facts",
-        "url": "https://science.nasa.gov/solar-system/solar-system-facts/",
-        "facts": "The solar system has one star, eight planets, five officially named dwarf planets, hundreds of moons, and thousands of asteroids and comets. It formed about 4.6 billion years ago."
+    "udyam": {
+        "name": "Government of India — Udyam Registration Portal",
+        "url": "https://udyamregistration.gov.in/Important.aspx",
+        "facts": "The official Udyam portal says MSME registration is free, paperless and based on self-declaration. Do not claim that registration automatically gives a loan, subsidy, order or guaranteed benefit."
     },
-    "moon": {
-        "name": "NASA — Moon Facts",
-        "url": "https://science.nasa.gov/moon/facts/",
-        "facts": "The Moon rotates in about the same time it takes to orbit Earth, roughly 27 days; because Earth also moves around the Sun, the cycle from our perspective is about 29 days. The Moon likely formed after a Mars-sized body collided with early Earth."
+    "ondc": {
+        "name": "ONDC — Seller Network Participants",
+        "url": "https://www.ondc.org/pages/seller-network-participants.html",
+        "facts": "ONDC explains that seller network participants can digitize sellers' catalogues, connect sellers to the network, help disperse payments and train sellers in good fulfilment practices. Do not promise guaranteed orders or sales."
     },
-    "sun": {
-        "name": "NASA — Sun Facts",
-        "url": "https://science.nasa.gov/sun/facts/",
-        "facts": "Above the Sun's visible surface are the chromosphere and the huge corona. Solar prominences, flares, and coronal mass ejections are features of the Sun; some eruptions can send energy and particles toward Earth."
+    "fssai": {
+        "name": "Food Safety and Standards Authority of India — Registration",
+        "url": "https://fssai.gov.in/business/registration",
+        "facts": "FSSAI says food business operators must be registered or licensed as applicable. Do not guess the exact category for a specific business; tell viewers to check the current FoSCoS eligibility rules before selling food."
     },
-    "coral": {
-        "name": "NOAA — Are Corals Animals or Plants?",
-        "url": "https://oceanservice.noaa.gov/facts/coral.html",
-        "facts": "Corals are animals, not plants. Many live in partnership with plant-like algae. Under stress, corals can expel these algae and turn white in a process called bleaching; bleaching does not automatically mean the coral is dead."
+    "warangal_food_incubation": {
+        "name": "Ministry of Food Processing Industries — PMFME Telangana Special Edition",
+        "url": "https://pmfme.mofpi.gov.in/pmfme/newsletters/PMFMENewsletterTelanganaSpecialEdition.pdf",
+        "facts": "The official newsletter reports that a Common Incubation Centre at RARS Warangal was inaugurated on 5 October 2026, with pilot-scale chilli, turmeric, regional-spice and pickle processing facilities for stakeholders. It does not state that access is free; viewers must contact the centre to confirm availability, eligibility and charges."
     },
-    "earthquake": {
-        "name": "U.S. Geological Survey — What Is an Earthquake?",
-        "url": "https://www.usgs.gov/faqs/what-earthquake-and-what-causes-them-happen",
-        "facts": "An earthquake is caused by a sudden slip on a fault. Tectonic plates move slowly; when built-up stress overcomes friction along a fault, energy travels through Earth's crust as seismic waves."
-    },
-    "sloth": {
-        "name": "Smithsonian — Six Fascinating Animals",
-        "url": "https://www.si.edu/stories/peek-six-animals-smithsonian",
-        "facts": "Smithsonian researchers study sloths and their unusual relationships with algae and moths. A documented study describes three-toed sloths making a risky trip to the forest floor about once a week to defecate; moths and algae are part of the ecological relationship described."
-    },
-    "animals": {
-        "name": "Smithsonian National Museum of Natural History — Animals",
-        "url": "https://naturalhistory.si.edu/explore/animals",
-        "facts": "Animals have many adaptations that help them live in different environments. The Smithsonian page explores animal diversity and research stories, including giant squid and whales."
-    },
-    "nature": {
-        "name": "U.S. National Park Service — Explore Nature in Parks",
-        "url": "https://www.nps.gov/articles/000/explore-nature-in-parks.htm",
-        "facts": "National parks protect and showcase geological features, wetlands, glaciers, wildlife, and dark night skies. Use broad, non-numeric observations about these subjects; do not invent measurements."
+    "startup_india": {
+        "name": "Startup India — Government of India",
+        "url": "https://www.startupindia.gov.in/",
+        "facts": "Startup India provides official information for startups and entrepreneurship. Do not imply that every small shop or service business qualifies for DPIIT startup recognition or its benefits."
     }
 }
 
@@ -161,7 +146,7 @@ def gemini(prompt: str) -> dict:
         json={
             "systemInstruction": {"parts": [{"text": "You are a careful Telugu science editor. Return valid JSON only. Never invent facts, links, numbers or citations. Avoid medical, financial, political, breaking-news and dangerous how-to topics."}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 1600, "responseMimeType": "application/json"},
+            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 3000, "responseMimeType": "application/json"},
         },
         timeout=120,
     )
@@ -172,62 +157,98 @@ def gemini(prompt: str) -> dict:
 
 
 def make_idea(history: list[str]) -> dict:
-    avoid = "\n".join("- " + x for x in history[-40:]) or "- none"
+    avoid = "\n".join("- " + x for x in history[-60:]) or "- none"
     source_options = "\n".join(
-        f"- source_id: {source_id}\n  publisher: {item['name']}\n  URL: {item['url']}\n  allowed facts: {item['facts']}"
+        f"- source_id: {source_id}\n  publisher: {item['name']}\n  URL: {item['url']}\n  verified background: {item['facts']}"
         for source_id, item in SOURCE_CATALOG.items()
     )
     prompt = f"""
-Create ONE original short-video idea in Telugu for viewers in India.
-Choose exactly ONE source from this vetted catalogue and base the entire factual claim on that source.
-Do not use any factual claim, date, number, comparison, or explanation that is not supported by the selected source.
-Do not invent sources or URLs. The Python program attaches the selected official source link.
-Vetted source catalogue:
-{source_options}
-
-Do not repeat these recent topics:
+You are an imaginative but practical India-first small-business mentor and Telugu explainer.
+Create ONE fresh, useful business idea that an ordinary person in India can test on a small scale.
+Make the idea a clever combination of real local problems, convenience and simple technology or service.
+Avoid ordinary repeated ideas such as a generic tea shop, grocery shop, tiffin centre, dropshipping store,
+generic digital marketing agency or generic reselling. Do not claim the idea is the first ever in India.
+Prefer low initial investment, no large shop rent, no heavy machinery and little or no inventory.
+The idea must be possible in an Indian town, district, village or city, with realistic local customers.
+Do not assume every viewer has a laptop, English skills or large capital.
+Use rupees. Give cautious, illustrative estimates, not guaranteed income or profit.
+Show a tiny pilot that can be tested with customers before spending much money.
+If food is involved, remind viewers to check FSSAI requirements before selling.
+If registration is mentioned, describe only what the official source actually says.
+Never promise loans, subsidies, government approval, ONDC orders or assured earnings.
+Do not repeat these earlier ideas/topics:
 {avoid}
 
-Return valid JSON with these exact fields:
-source_id (exactly one ID from the catalogue),
+Official background references (choose 1 or 2 relevant IDs; they do not prove market demand):
+{source_options}
+
+Return valid JSON with these exact keys:
+source_ids (array with 1 or 2 IDs from the list above),
 topic (short unique English label),
-title (Telugu, max 70 characters),
-narration (spoken Telugu script, 18-45 whitespace-separated words),
-description (2 concise Telugu sentences),
+title (an attractive English video title, 6 to 12 words, ASCII English only),
+business_name (short English name for this idea),
+target_customer (simple Telugu),
+problem (simple Telugu, with an everyday example),
+solution (simple Telugu),
+why_different (simple Telugu; explain the clever new combination),
+estimated_startup_budget (a realistic rupee range, clearly called an estimate),
+cost_breakdown (array of 3 to 5 short Telugu items with rupee estimates),
+revenue_model (simple Telugu; exactly how the business gets paid),
+sample_monthly_calculation (one simple example with arithmetic, sales and direct costs; label it an example, not a promise),
+first_30_days (array of 4 simple practical steps in Telugu),
+customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
+risks (array of at least 2 real risks and how to reduce each),
+test_before_spending (simple Telugu; a low-cost way to check demand before investing),
+narration (a natural, friendly, spoken Telugu explanation for a 5th-standard student, 220 to 280 whitespace-separated words; explain the problem, idea, who pays, startup cost, cost items, one sample earning calculation, first steps, first customers, risks and a simple test. Use short sentences, familiar Indian examples, pauses and a conversational storyteller voice. Avoid robotic headings and avoid difficult English words; explain any necessary English word in Telugu),
+description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
-visual_keywords (exactly 3 short English Wikimedia Commons photo-search phrases).
-Make the narration engaging but accurate. Explain one surprising fact clearly.
-Avoid medical, financial, political, breaking-news, dangerous how-to, and sensational claims.
+visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
+Make all rupee calculations internally consistent. Clearly say real costs and demand vary by city and must be checked locally.
+Do not invent market-size statistics, laws, grants, official partnerships or exact government benefits.
 """
     last = None
     for attempt in range(5):
         try:
             idea = gemini(prompt + f"\nAttempt {attempt + 1}. Return JSON only.")
-            for key in ("source_id", "topic", "title", "narration", "description"):
+            required_text = (
+                "topic", "title", "business_name", "target_customer", "problem", "solution",
+                "why_different", "estimated_startup_budget", "revenue_model",
+                "sample_monthly_calculation", "customer_getting_plan",
+                "test_before_spending", "narration", "description",
+            )
+            for key in required_text:
                 if not isinstance(idea.get(key), str) or not idea[key].strip():
                     raise ValueError(f"Missing {key}")
-            source_id = idea["source_id"].strip()
-            if source_id not in SOURCE_CATALOG:
-                raise ValueError(f"Unknown source_id: {source_id}")
-            if not 18 <= len(idea["narration"].split()) <= 45:
-                raise ValueError("Narration should be 18–45 words")
-            if idea["topic"].lower() in {x.lower() for x in history[-40:]}:
+            if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
+                raise ValueError("Video title must be a clear English title")
+            if not 220 <= len(idea["narration"].split()) <= 280:
+                raise ValueError(f"Narration must be 220-280 words; got {len(idea['narration'].split())}")
+            if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
-            if not isinstance(idea.get("visual_keywords"), list) or len(idea["visual_keywords"]) != 3:
-                raise ValueError("Need 3 visual keywords")
-            idea["sources"] = [{
-                "name": SOURCE_CATALOG[source_id]["name"],
-                "url": SOURCE_CATALOG[source_id]["url"],
-            }]
+            source_ids = idea.get("source_ids")
+            if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 2:
+                raise ValueError("Choose one or two official source IDs")
+            if any(x not in SOURCE_CATALOG for x in source_ids):
+                raise ValueError("Unknown official source ID")
+            for key, minimum in (("cost_breakdown", 3), ("first_30_days", 4), ("risks", 2), ("visual_keywords", 8)):
+                if not isinstance(idea.get(key), list) or len(idea[key]) < minimum:
+                    raise ValueError(f"{key} must contain at least {minimum} items")
+            if len(idea["visual_keywords"]) != 8:
+                raise ValueError("Need exactly 8 visual keywords")
+            idea["sources"] = [
+                {"name": SOURCE_CATALOG[x]["name"], "url": SOURCE_CATALOG[x]["url"]}
+                for x in source_ids
+            ]
             idea["hashtags"] = idea.get("hashtags", []) if isinstance(idea.get("hashtags", []), list) else []
             return idea
         except (ValueError, KeyError, IndexError, TypeError, requests.RequestException, json.JSONDecodeError) as exc:
             last = exc
             if attempt < 4:
                 delay = min(2 ** (attempt + 1), 16)
-                log.warning("Script validation retry %s/5 in %ss: %s", attempt + 1, delay, exc)
+                log.warning("Business script validation retry %s/5 in %ss: %s", attempt + 1, delay, exc)
                 time.sleep(delay)
-    raise RuntimeError(f"Could not generate a validated script after 5 attempts: {last}")
+    raise RuntimeError(f"Could not generate a validated business idea after 5 attempts: {last}")
+
 
 
 def find_commons_image(query: str, path: Path) -> dict:
@@ -298,8 +319,16 @@ def find_commons_image(query: str, path: Path) -> dict:
 
 
 async def make_voice(text: str, path: Path) -> None:
-    tts = edge_tts.Communicate(text, VOICE, rate=os.getenv("TELUGU_VOICE_RATE", "+0%"))
+    # Mohan is the Telugu (India) male neural voice. A gentle pace and pitch
+    # adjustment keep the delivery clear without sounding rushed.
+    tts = edge_tts.Communicate(
+        text,
+        VOICE,
+        rate=os.getenv("TELUGU_VOICE_RATE", "-5%"),
+        pitch=os.getenv("TELUGU_VOICE_PITCH", "-1Hz"),
+    )
     await tts.save(str(path))
+
 
 
 def ffmpeg(args: list[str]) -> None:
@@ -324,31 +353,46 @@ def stamp(seconds: float) -> str:
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-def write_srt(text: str, total: float, path: Path) -> None:
+def write_srt(text: str, total: float, path: Path, title: str = "") -> None:
     words = text.split()
     chunks = [" ".join(words[i:i + 5]) for i in range(0, len(words), 5)] or [text]
-    weights = [max(1, len(c)) for c in chunks]
+    weights = [max(1, len(chunk)) for chunk in chunks]
     cursor, entries = 0.0, []
-    for idx, (chunk, weight) in enumerate(zip(chunks, weights), 1):
-        end = total if idx == len(chunks) else cursor + total * weight / sum(weights)
-        entries.append(f"{idx}\n{stamp(cursor)} --> {stamp(end)}\n{chunk}\n")
+    index = 1
+    if title:
+        entries.append(f"1\n00:00:00,000 --> 00:00:06,000\n{r'{\\an8}'}{title}\n")
+        index = 2
+    total_weight = sum(weights)
+    for offset, (chunk, weight) in enumerate(zip(chunks, weights)):
+        end = total if offset == len(chunks) - 1 else cursor + total * weight / total_weight
+        entries.append(f"{index}\n{stamp(cursor)} --> {stamp(end)}\n{chunk}\n")
         cursor = end
+        index += 1
     path.write_text("\n".join(entries), encoding="utf-8")
 
 
-def render(images: list[Path], voice: Path, narration: str, output: Path) -> None:
-    with tempfile.TemporaryDirectory(prefix="telugu-facts-") as tmp:
+
+def render(images: list[Path], voice: Path, narration: str, output: Path, title: str = "") -> None:
+    if not images:
+        raise RuntimeError("At least one visual image is required.")
+    with tempfile.TemporaryDirectory(prefix="telugu-business-") as tmp:
         tmpdir = Path(tmp)
+        voice_seconds = duration(voice)
+        # At least 150 seconds of visual material; longer voice tracks get
+        # matching longer scenes so the video cannot cut off the narration.
+        target_seconds = max(150.0, voice_seconds + 2.0)
+        scene_seconds = target_seconds / len(images)
         clips = []
         for idx, img in enumerate(images, 1):
             clip = tmpdir / f"scene-{idx}.mp4"
+            frames = max(1, int(scene_seconds * 30))
             ffmpeg([
-                "ffmpeg", "-y", "-loop", "1", "-i", str(img), "-t", "8",
+                "ffmpeg", "-y", "-loop", "1", "-i", str(img), "-t", f"{scene_seconds:.3f}",
                 "-vf",
                 "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,"
-                "zoompan=z='min(zoom+0.0015,1.08)':x='iw/2-(iw/zoom/2)':"
-                "y='ih/2-(ih/zoom/2)':d=240:s=540x960:fps=30,format=yuv420p",
-                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                f"zoompan=z='min(zoom+0.00025,1.08)':x='iw/2-(iw/zoom/2)':"
+                f"y='ih/2-(ih/zoom/2)':d={frames}:s=720x1280:fps=30,format=yuv420p",
+                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 "-r", "30", str(clip),
             ])
             clips.append(clip)
@@ -357,16 +401,17 @@ def render(images: list[Path], voice: Path, narration: str, output: Path) -> Non
         scenes = tmpdir / "scenes.mp4"
         ffmpeg(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(scenes)])
         sub = tmpdir / "captions.srt"
-        write_srt(narration, duration(voice), sub)
-        vf = f"subtitles={sub.as_posix()}:force_style='FontName=Noto Sans Telugu,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=70'"
+        write_srt(narration, voice_seconds, sub, title)
+        vf = f"subtitles={sub.as_posix()}:force_style='FontName=Noto Sans Telugu,FontSize=23,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=70'"
         output.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg([
             "ffmpeg", "-y", "-i", str(scenes), "-i", str(voice),
-            "-filter_complex", f"[0:v]tpad=stop_mode=clone:stop_duration=40,{vf}[v]",
+            "-filter_complex", f"[0:v]{vf}[v]",
             "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
             "-crf", "22", "-r", "30", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(output),
         ])
+
 
 
 def caption_for(idea: dict, credits: list[dict]) -> str:
@@ -374,12 +419,30 @@ def caption_for(idea: dict, credits: list[dict]) -> str:
     visuals = "\n".join(
         f"- {x['file']} — {x['author']} — {x['license']} — {x['page_url']}" for x in credits
     )
+    costs = "\n".join(f"- {x}" for x in idea["cost_breakdown"])
+    steps = "\n".join(f"{i + 1}. {x}" for i, x in enumerate(idea["first_30_days"]))
+    risks = "\n".join(f"- {x}" for x in idea["risks"])
     return (
         f"{idea['description']}\n\n"
-        "ఈ వీడియోలో AI రూపొందించిన స్క్రిప్ట్/వాయిస్ మరియు ఓపెన్ లైసెన్స్ చిత్రాలు ఉన్నాయి.\n\n"
-        f"Fact sources:\n{sources}\n\nVisual credits:\n{visuals}\n\n"
-        "Visuals from Wikimedia Commons.\n" + " ".join(idea.get("hashtags", []))
+        f"Business idea: {idea['business_name']}\n"
+        f"Who it helps: {idea['target_customer']}\n"
+        f"Problem: {idea['problem']}\n"
+        f"Solution: {idea['solution']}\n"
+        f"Why different: {idea['why_different']}\n"
+        f"Estimated startup budget: {idea['estimated_startup_budget']}\n"
+        f"Cost breakdown:\n{costs}\n"
+        f"How it earns: {idea['revenue_model']}\n"
+        f"Example calculation: {idea['sample_monthly_calculation']}\n"
+        f"First 30 days:\n{steps}\n"
+        f"First customers: {idea['customer_getting_plan']}\n"
+        f"Risks:\n{risks}\n"
+        f"Test before spending: {idea['test_before_spending']}\n\n"
+        "Estimates are examples, not guaranteed income. Check local prices, demand and rules before investing.\n\n"
+        f"Official references:\n{sources}\n\nVisual credits:\n{visuals}\n\n"
+        "AI-generated Telugu narration with open-licensed visuals.\n"
+        + " ".join(idea.get("hashtags", []))
     )
+
 
 
 def publish_youtube(video: Path, idea: dict, caption: str) -> str:
@@ -484,26 +547,42 @@ def make_video(history: list[str]) -> tuple[str, dict]:
     idea = make_idea(history)
     date = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     path = OUTPUT / date / f"{date}-{slug(idea['topic'])}-{int(time.time())}.mp4"
-    with tempfile.TemporaryDirectory(prefix="telugu-facts-assets-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="telugu-business-assets-") as tmp:
         tmpdir = Path(tmp)
         images, credits = [], []
         for i, keyword in enumerate(idea["visual_keywords"], 1):
             image = tmpdir / f"visual-{i}.jpg"
-            log.info("Finding open-licensed visual %s/3: %s", i, keyword)
+            log.info("Finding open-licensed visual %s/8: %s", i, keyword)
             credits.append(find_commons_image(keyword, image))
             images.append(image)
         voice = tmpdir / "telugu-voice.mp3"
         asyncio.run(make_voice(idea["narration"], voice))
-        render(images, voice, idea["narration"], path)
-    publication = publish(path, idea, credits)
+        render(images, voice, idea["narration"], path, idea["title"])
+    publication = publish(path, idea, caption_for(idea, credits))
+    business_fields = (
+        "business_name", "target_customer", "problem", "solution", "why_different",
+        "estimated_startup_budget", "cost_breakdown", "revenue_model",
+        "sample_monthly_calculation", "first_30_days", "customer_getting_plan",
+        "risks", "test_before_spending",
+    )
     metadata = {
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "topic": idea["topic"], "title": idea["title"], "narration": idea["narration"],
-        "fact_sources": idea["sources"], "visual_credits": credits,
-        "video_file": str(path.relative_to(ROOT)), "publication": publication,
+        "topic": idea["topic"],
+        "title": idea["title"],
+        "description": idea["description"],
+        "narration": idea["narration"],
+        "business_plan": {key: idea[key] for key in business_fields},
+        "fact_sources": idea["sources"],
+        "visual_credits": credits,
+        "video_duration_seconds": round(duration(path), 1),
+        "video_resolution": "720x1280",
+        "voice": VOICE,
+        "video_file": str(path.relative_to(ROOT)),
+        "publication": publication,
     }
     path.with_suffix(".json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     return idea["topic"], metadata
+
 
 
 def main() -> None:
