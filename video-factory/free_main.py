@@ -700,6 +700,10 @@ def caption_for(idea: dict, credits: list[dict]) -> str:
         f"Who it helps: {idea['target_customer']}\n"
         f"Problem: {idea['problem']}\n"
         f"Solution: {idea['solution']}\n"
+        f"How a buyer uses it: {idea['how_customer_uses_it']}\n"
+        f"Reusable vs used-up items: {idea['reusable_vs_consumable']}\n"
+        f"Pricing and payment: {idea['pricing_and_payment']}\n"
+        f"Nearby competitor check: {idea['nearby_competitor_check']}\n"
         f"Why different: {idea['why_different']}\n"
         f"Estimated startup budget: {idea['estimated_startup_budget']}\n"
         f"Cost breakdown:\n{costs}\n"
@@ -940,7 +944,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
 
     scenes = [
         {
-            "heading": "ఈ రోజు బిజినెస్ ఐడియా",
+            "heading": "ఈ రోజు వ్యాపార ఆలోచన",
             "blocks": [
                 ("వ్యాపారం పేరు", business),
                 ("కొత్త ఆలోచన ఏమిటి?", idea["innovation_mechanism"]),
@@ -951,8 +955,9 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
         {
             "heading": "ఎవరికి ఇది ఉపయోగపడుతుంది?",
             "blocks": [
-                ("మన కస్టమర్లు", idea["target_customer"]),
+                ("ఎవరికి ఉపయోగం?", idea["target_customer"]),
                 ("వారి సమస్య", idea["problem"]),
+                ("వారు ఎలా వాడతారు?", idea["how_customer_uses_it"]),
             ],
         },
         {
@@ -962,6 +967,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
                 ("పాత పద్ధతిలో లోటు", idea["what_existing_options_miss"]),
                 ("కొత్త పద్ధతి", idea["innovation_mechanism"]),
                 ("ఇది ఎందుకు ప్రత్యేకం?", idea["why_different"]),
+                ("తిరిగి ఇచ్చేవి / వాడి అయిపోయేవి", idea["reusable_vs_consumable"]),
             ],
         },
         {
@@ -974,8 +980,9 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
         {
             "heading": "డబ్బు ఎలా వస్తుంది?",
             "blocks": [
-                ("ఎలా అమ్మాలి?", idea["revenue_model"]),
-                ("ఒక నెల ఉదాహరణ", idea["sample_monthly_calculation"]),
+                ("ధర, చెల్లింపు", idea["pricing_and_payment"]),
+                ("ఎలా డబ్బు వస్తుంది?", idea["revenue_model"]),
+                ("ఒక నెల లెక్క", idea["sample_monthly_calculation"]),
                 ("జాగ్రత్త", "ఇది పూర్తి లాభం కాదు. శుభ్రపరచడం, మరమ్మత్తు, పని సమయం, మొదట కొన్న సరుకుల ఖర్చు కూడా తీసేయాలి."),
             ],
         },
@@ -983,6 +990,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
             "heading": "మొదటి 5 కస్టమర్లు",
             "blocks": [
                 ("ఎక్కడ వెతకాలి?", idea["customer_getting_plan"]),
+                ("పక్క వ్యాపారాలను ఎలా చూడాలి?", idea["nearby_competitor_check"]),
                 ("చిన్న చిట్కా", "ముందుగా నమూనా చూపించండి. నచ్చితే ఆర్డర్ తీసుకోండి."),
             ],
         },
@@ -1106,8 +1114,9 @@ def make_video(history: list[str]) -> tuple[str, dict]:
     publication = publish(path, idea, caption_for(idea, credits))
     business_fields = (
         "business_name", "innovation_mechanism", "what_existing_options_miss", "repeat_customer_reason",
-        "target_customer", "problem", "solution", "why_different",
-        "estimated_startup_budget", "cost_breakdown", "revenue_model",
+        "target_customer", "problem", "solution", "how_customer_uses_it",
+        "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check",
+        "why_different", "estimated_startup_budget", "cost_breakdown", "revenue_model",
         "sample_monthly_calculation", "first_30_days", "customer_getting_plan",
         "risks", "test_before_spending",
     )
