@@ -114,5 +114,6 @@ jobs:
           path: |
             video-factory/output/**/*.mp4
             video-factory/output/**/*.json
+            video-factory/output/**/*.srt
           if-no-files-found: warn
           retention-days: 7
