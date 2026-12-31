@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, licence_ok, slug, stamp,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, create_business_slides, licence_ok, slug, stamp,
 )
 
 
@@ -29,6 +29,34 @@ class FreePipelineTests(unittest.TestCase):
         self.assertGreaterEqual(MIN_VIDEO_SECONDS, 120)
         self.assertGreaterEqual(MIN_NARRATION_WORDS, 150)
         self.assertGreater(MAX_NARRATION_WORDS, MIN_NARRATION_WORDS)
+
+
+    def test_business_slides_are_generated(self):
+        import tempfile
+        from PIL import Image
+
+        idea = {
+            "title": "A Simple Business Idea for Indian Towns",
+            "business_name": "Test Local Business",
+            "estimated_startup_budget": "₹2,000–₹3,000",
+            "target_customer": "చిన్న పట్టణాల్లో ఉన్న కుటుంబాలు.",
+            "problem": "వారికి సమయం తక్కువగా ఉంటుంది.",
+            "solution": "వారి సమస్యను సులభంగా పరిష్కరించే సేవ.",
+            "why_different": "సేవను ఇంటి దగ్గరే అందించడం.",
+            "cost_breakdown": ["మొదటి ఖర్చు ₹500", "రెండవ ఖర్చు ₹700", "ప్యాకింగ్ ₹300"],
+            "revenue_model": "ఒక్క సేవకు ₹50 తీసుకోవడం.",
+            "sample_monthly_calculation": "20 సేవలు × ₹50 = ₹1,000 ఆదాయం.",
+            "customer_getting_plan": "మొదటి కస్టమర్లను పొరుగువారిలో వెతకాలి.",
+            "first_30_days": ["మొదటి వారం నమూనా", "రెండవ వారం పరీక్ష", "మూడవ వారం ప్రచారం", "నాలుగవ వారం అమ్మకం"],
+            "test_before_spending": "ముందుగా ఐదుగురికి నమూనా చూపించాలి.",
+            "risks": ["ఖర్చు పెరగవచ్చు.", "కస్టమర్లు ఆలస్యంగా రావచ్చు."],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = create_business_slides(idea, Path(tmp))
+            self.assertEqual(len(paths), 8)
+            for path in paths:
+                with Image.open(path) as image:
+                    self.assertEqual(image.size, (720, 1280))
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
