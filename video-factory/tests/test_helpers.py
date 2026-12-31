@@ -3,7 +3,10 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from free_main import (\n    BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,\n    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, licence_ok, slug, stamp,\n)
+from free_main import (
+    BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, licence_ok, slug, stamp,
+)
 
 
 class FreePipelineTests(unittest.TestCase):
