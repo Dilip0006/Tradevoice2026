@@ -112,9 +112,17 @@ def clean(value: str) -> str:
 
 def licence_ok(value: str) -> bool:
     name = (value or "").strip().lower()
-    if not name or any(x in name for x in ("nc", "nd", "non-commercial", "noncommercial")):
+    if not name:
         return False
-    return name.startswith(("cc0", "cc by", "cc by-sa", "public domain", "pd"))
+    # Reject non-commercial and no-derivatives variants, including long-form labels.
+    if re.search(r"non[- ]?commercial|no[- ]?derivatives|noderivs|\\b(?:nc|nd)\\b", name):
+        return False
+    # Commons uses both short labels (CC BY-SA 4.0) and long labels
+    # (Attribution-ShareAlike 4.0 International).
+    return (
+        name.startswith(("cc0", "cc by", "public domain", "pd", "attribution"))
+        or "creative commons attribution" in name
+    )
 
 
 def get_history() -> list[str]:
@@ -223,44 +231,70 @@ Avoid medical, financial, political, breaking-news, dangerous how-to, and sensat
 
 
 def find_commons_image(query: str, path: Path) -> dict:
-    params = {
-        "action": "query", "generator": "search", "gsrsearch": query,
-        "gsrnamespace": 6, "gsrlimit": 20, "prop": "imageinfo",
-        "iiprop": "url|extmetadata", "iiurlwidth": 1400,
-        "iiextmetadatalanguage": "en", "format": "json",
-    }
-    r = requests.get(COMMONS_API, params=params, headers={"User-Agent": UA}, timeout=40)
-    r.raise_for_status()
-    pages = list(r.json().get("query", {}).get("pages", {}).values())
-    pages.sort(key=lambda p: p.get("index", 999))
-    for page in pages:
-        infos = page.get("imageinfo") or []
-        if not infos:
+    words = [x for x in re.findall(r"[A-Za-z0-9]+", query) if len(x) > 2]
+    search_terms = [query]
+    if len(words) >= 2:
+        search_terms.append(" ".join(words[:2]))
+    if words:
+        search_terms.append(words[0])
+    tried = set()
+
+    for search_term in search_terms:
+        if search_term.lower() in tried:
             continue
-        info = infos[0]
-        url = info.get("thumburl") or info.get("url")
-        ext = Path(urlparse(url or "").path).suffix.lower()
-        if not url or ext not in {".jpg", ".jpeg", ".png", ".webp"}:
-            continue
-        meta = info.get("extmetadata") or {}
-        licence = clean(meta.get("LicenseShortName", {}).get("value", ""))
-        if not licence_ok(licence):
-            continue
-        with requests.get(url, stream=True, headers={"User-Agent": UA}, timeout=90) as download:
-            download.raise_for_status()
-            with path.open("wb") as out:
-                for chunk in download.iter_content(1024 * 1024):
-                    if chunk:
-                        out.write(chunk)
-        artist = clean(meta.get("Artist", {}).get("value", "")) or clean(meta.get("Credit", {}).get("value", "")) or "Author not stated"
-        return {
-            "file": page.get("title", "Wikimedia Commons image"),
-            "author": artist[:250],
-            "license": licence,
-            "license_url": clean(meta.get("LicenseUrl", {}).get("value", "")),
-            "page_url": info.get("descriptionurl", ""),
+        tried.add(search_term.lower())
+        params = {
+            "action": "query", "generator": "search", "gsrsearch": search_term,
+            "gsrnamespace": 6, "gsrlimit": 50, "prop": "imageinfo",
+            "iiprop": "url|extmetadata", "iiurlwidth": 1400,
+            "iiextmetadatalanguage": "en", "format": "json",
         }
-    raise RuntimeError(f"No suitable open-licensed image found for: {query}")
+        try:
+            r = requests.get(COMMONS_API, params=params, headers={"User-Agent": UA}, timeout=40)
+            r.raise_for_status()
+            pages = list(r.json().get("query", {}).get("pages", {}).values())
+        except (requests.RequestException, ValueError) as exc:
+            log.warning("Wikimedia search failed for %r: %s", search_term, exc)
+            continue
+
+        pages.sort(key=lambda p: p.get("index", 999))
+        for page in pages:
+            infos = page.get("imageinfo") or []
+            if not infos:
+                continue
+            info = infos[0]
+            url = info.get("thumburl") or info.get("url")
+            ext = Path(urlparse(url or "").path).suffix.lower()
+            if not url or ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+                continue
+            meta = info.get("extmetadata") or {}
+            licence = clean(meta.get("LicenseShortName", {}).get("value", ""))
+            if not licence:
+                licence = clean(meta.get("UsageTerms", {}).get("value", ""))
+            if not licence_ok(licence):
+                continue
+            try:
+                with requests.get(url, stream=True, headers={"User-Agent": UA}, timeout=90) as download:
+                    download.raise_for_status()
+                    with path.open("wb") as out:
+                        for chunk in download.iter_content(1024 * 1024):
+                            if chunk:
+                                out.write(chunk)
+            except (requests.RequestException, OSError) as exc:
+                log.warning("Could not download Commons image %s: %s", page.get("title", ""), exc)
+                continue
+            if not path.exists() or path.stat().st_size < 1024:
+                continue
+            artist = clean(meta.get("Artist", {}).get("value", "")) or clean(meta.get("Credit", {}).get("value", "")) or "Author not stated"
+            return {
+                "file": page.get("title", "Wikimedia Commons image"),
+                "author": artist[:250],
+                "license": licence,
+                "license_url": clean(meta.get("LicenseUrl", {}).get("value", "")),
+                "page_url": info.get("descriptionurl", ""),
+            }
+
+    raise RuntimeError(f"No suitable openly licensed Wikimedia Commons image found for: {query} (searched {', '.join(search_terms)})")
 
 
 async def make_voice(text: str, path: Path) -> None:
