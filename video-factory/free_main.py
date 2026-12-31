@@ -555,6 +555,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                 "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check", "seasonality",
                 "why_different", "estimated_startup_budget", "revenue_model",
                 "sample_monthly_calculation", "test_before_spending", "description", "narration",
+                "loopholes", "backstory", "failure_scenario",
             )
             for key in telugu_fields:
                 if has_foreign_indic_script(idea.get(key, "")):
@@ -1258,7 +1259,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check",
         "seasonality", "why_different", "estimated_startup_budget", "cost_breakdown", "revenue_model",
         "sample_monthly_calculation", "first_30_days", "customer_getting_plan",
-        "risks", "test_before_spending",
+        "risks", "test_before_spending", "loopholes", "backstory", "failure_scenario",
     )
     metadata = {
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -1273,7 +1274,8 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "video_resolution": "720x1280",
         "visual_style": "procedural Blender 3D scenes with PBR materials, Cycles reflections, volumetric lighting, depth of field and Telugu information overlays",
         "subtitle_file": str(path.with_suffix(".srt").relative_to(ROOT)),
-        "voice": VOICE,
+        "voice": os.getenv("ELEVENLABS_VOICE_ID") and "ElevenLabs multilingual v2" or VOICE,
+        "voice_provider": "ElevenLabs" if os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_VOICE_ID") else "Edge TTS fallback",
         "video_file": str(path.relative_to(ROOT)),
         "publication": publication,
     }
