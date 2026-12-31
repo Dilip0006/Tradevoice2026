@@ -31,7 +31,7 @@ class FreePipelineTests(unittest.TestCase):
         self.assertEqual(BUSINESS_VISUAL_COUNT, 8)
         self.assertGreaterEqual(MIN_VIDEO_SECONDS, 180)
         self.assertGreaterEqual(MIN_NARRATION_WORDS, 250)
-        self.assertGreater(MAX_NARRATION_WORDS, MIN_NARRATION_WORDS)
+        self.assertGreaterEqual(MAX_NARRATION_WORDS, 700)
 
 
     def test_business_slides_are_generated(self):
