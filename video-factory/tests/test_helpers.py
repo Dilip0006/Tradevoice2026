@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, create_business_slides, licence_ok, slug, stamp,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, licence_ok, slug, stamp,
 )
 
 
@@ -60,6 +60,30 @@ class FreePipelineTests(unittest.TestCase):
             for path in paths:
                 with Image.open(path) as image:
                     self.assertEqual(image.size, (720, 1280))
+
+
+    def test_business_narration_is_composed_from_plan(self):
+        idea = {
+            "problem": "చిన్న పట్టణాల్లో కుటుంబాలకు ఇంటి పరికరాలు అప్పుడప్పుడు మాత్రమే అవసరం అవుతాయి.",
+            "solution": "అవసరమైన పరికరాలను ఒక రోజు లేదా రెండు రోజులకు అద్దెకు ఇంటికే అందించడం.",
+            "innovation_mechanism": "ఒకే ప్రాంతంలో ఉన్న పరికరాలను పంచుకునే అద్దె సేవ.",
+            "what_existing_options_miss": "ప్రతి కుటుంబం ఖరీదైన పరికరాన్ని కొనాల్సి వస్తుంది.",
+            "target_customer": "చిన్న పట్టణాల్లోని కుటుంబాలు, విద్యార్థులు.",
+            "repeat_customer_reason": "ప్రతి నెల వేర్వేరు పనులకు వేర్వేరు పరికరాలు అవసరం అవుతాయి.",
+            "estimated_startup_budget": "₹2,000–₹3,000",
+            "cost_breakdown": ["పరికరాలు ₹1,000", "రవాణా ₹500", "ప్రచారం ₹300"],
+            "revenue_model": "ఒక్కో పరికరాన్ని ఒక్క రోజుకు అద్దెకు ఇచ్చి డబ్బు తీసుకోవడం.",
+            "sample_monthly_calculation": "20 అద్దెలు × ₹100 = ₹2,000; ఖర్చులు తీసేస్తే మిగిలేది స్థూల ఆదాయం మాత్రమే.",
+            "first_30_days": ["మొదటి వారం అవసరాలు తెలుసుకోండి.", "రెండవ వారం మూడు పరికరాలు సిద్ధం చేయండి.", "మూడవ వారం ఐదు కుటుంబాల్లో పరీక్షించండి.", "నాలుగవ వారం స్పందన బట్టి పెంచండి."],
+            "customer_getting_plan": "మొదటి ఐదుగురు కస్టమర్లను పొరుగువారిలో, విద్యార్థుల్లో వెతికి చిన్న కరపత్రం ఇవ్వండి.",
+            "test_before_spending": "ముందుగా ఐదుగురిని అడిగి ఏ పరికరానికి అద్దె చెల్లిస్తారో తెలుసుకోండి.",
+            "risks": ["పరికరం పాడవచ్చు; డిపాజిట్ మరియు వాడుక నియమాలు పెట్టండి.", "అద్దెకు తీసుకునేవారు ఆలస్యంగా ఇవ్వవచ్చు; తిరిగి ఇచ్చే తేదీని రాయండి."],
+            "narration": "ఇది మన ఊరిలో పరీక్షించగల చిన్న ఆలోచన.",
+        }
+        text = compose_narration(idea)
+        self.assertGreaterEqual(len(text.split()), MIN_NARRATION_WORDS)
+        self.assertLessEqual(len(text.split()), MAX_NARRATION_WORDS)
+        self.assertIn("పరికరాలు", text)
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
