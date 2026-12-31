@@ -165,6 +165,17 @@ class FreePipelineTests(unittest.TestCase):
         }
         self.assertEqual(validate_startup_cost_breakdown(idea), 2000)
 
+    def test_startup_cost_plain_amounts_are_allowed_if_budget_matches(self):
+        idea = {
+            "estimated_startup_budget": "₹2,000–₹2,500",
+            "cost_breakdown": [
+                "గుడ్డ మరియు దారాలు — ₹1,000",
+                "పెట్టెలు మరియు సంచులు — ₹500",
+                "ప్రచార కరపత్రాలు — ₹500",
+            ],
+        }
+        self.assertEqual(validate_startup_cost_breakdown(idea), 2000)
+
     def test_startup_cost_line_math_must_be_valid(self):
         idea = {
             "estimated_startup_budget": "₹2,000–₹2,500",
