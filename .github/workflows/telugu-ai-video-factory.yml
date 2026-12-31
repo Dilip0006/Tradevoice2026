@@ -37,7 +37,7 @@ jobs:
       FAL_KEY: ${{ secrets.FAL_KEY }}
       FAL_VIDEO_MODEL: minimax/h3-max-turbo/text-to-video
       VIDEO_RESOLUTION: 480P
-      SCENE_DURATION_SECONDS: "5"
+      SCENE_DURATION_SECONDS: "6"
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
       YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'private' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -77,6 +77,12 @@ jobs:
         run: |
           test -n "$SARVAM_API_KEY" || (echo "SARVAM_API_KEY is missing" && exit 1)
           test -n "$FAL_KEY" || (echo "FAL_KEY is missing" && exit 1)
+
+      - name: Run code and helper tests
+        run: |
+          python -m compileall -q video-factory
+          cd video-factory
+          python -m unittest discover -s tests -v
 
       - name: Generate and optionally publish videos
         run: |
