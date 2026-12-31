@@ -26,6 +26,9 @@ class FreePipelineTests(unittest.TestCase):
         self.assertTrue(licence_ok("Public domain"))
         self.assertTrue(licence_ok("CC BY-SA 4.0"))
         self.assertTrue(licence_ok("CC BY 4.0"))
+        self.assertTrue(licence_ok("Attribution-ShareAlike 4.0 International"))
+        self.assertFalse(licence_ok("Attribution-NonCommercial 4.0 International"))
+        self.assertFalse(licence_ok("Attribution-NoDerivs 4.0 International"))
 
     def test_restrictive_licenses_rejected(self):
         self.assertFalse(licence_ok("CC BY-NC-ND 4.0"))
