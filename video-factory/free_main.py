@@ -519,9 +519,16 @@ Make all rupee calculations internally consistent. In monthly examples, show sal
 Do not invent market-size statistics, laws, grants, official partnerships or exact government benefits.
 """
     last = None
+    retry_note = ""
     for attempt in range(5):
         try:
-            idea = gemini(prompt + f"\nAttempt {attempt + 1}. Return JSON only.")
+            # Feed the exact failed validation back to Gemini. Repeating the same
+            # prompt caused five unrelated drafts and wasted the generation budget.
+            idea = gemini(
+                prompt
+                + f"\nAttempt {attempt + 1} of 5. Return JSON only."
+                + retry_note
+            )
             required_text = (
                 "topic", "title", "business_name", "innovation_mechanism", "what_existing_options_miss",
                 "repeat_customer_reason", "target_customer", "problem", "solution",
@@ -602,6 +609,15 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
         except (ValueError, KeyError, IndexError, TypeError, requests.RequestException, json.JSONDecodeError) as exc:
             last = exc
             if attempt < 4:
+                retry_note = (
+                    "\\nIMPORTANT VALIDATION FEEDBACK FROM THE PREVIOUS DRAFT: "
+                    + str(exc)
+                    + "\\nRegenerate the JSON and correct this exact issue. "
+                    + "Do not merely repeat the previous values. "
+                    + "For startup costs, use a numeric range such as ₹2,000–₹3,000; "
+                    + "the cost line subtotals must add up exactly to the lower bound. "
+                    + "Keep all monthly arithmetic consistent with the numeric inputs."
+                )
                 delay = min(2 ** (attempt + 1), 16)
                 log.warning("Business script validation retry %s/5 in %ss: %s", attempt + 1, delay, exc)
                 time.sleep(delay)
