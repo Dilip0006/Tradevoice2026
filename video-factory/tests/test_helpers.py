@@ -38,6 +38,9 @@ class FreePipelineTests(unittest.TestCase):
         idea = {
             "title": "A Simple Business Idea for Indian Towns",
             "business_name": "Test Local Business",
+            "innovation_mechanism": "ఇంటివద్దకు పరికరాల అద్దె సేవను తీసుకెళ్లడం.",
+            "what_existing_options_miss": "దుకాణానికి వెళ్లే సమయం ఆదా కాదు.",
+            "repeat_customer_reason": "ప్రతి నెల కొత్త పరికరాలు అవసరం అవుతాయి.",
             "estimated_startup_budget": "₹2,000–₹3,000",
             "target_customer": "చిన్న పట్టణాల్లో ఉన్న కుటుంబాలు.",
             "problem": "వారికి సమయం తక్కువగా ఉంటుంది.",
