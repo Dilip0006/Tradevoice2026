@@ -311,6 +311,7 @@ def compose_narration(idea: dict) -> str:
     calculation = build_monthly_calculation(idea)
     parts = [
         "నమస్కారం స్నేహితులారా! మన చుట్టూ ఉన్న ఒక చిన్న సమస్యను తెలివిగా ఎలా వ్యాపారంగా మార్చవచ్చో ఈరోజు చూద్దాం.",
+        idea.get("narration", ""),
         f"ముందుగా సమస్య ఏంటంటే, {idea['problem']}",
         f"ఈ సమస్యకు మన పరిష్కారం, {idea['solution']}",
         f"ఈ వ్యాపారం ఎలా పనిచేస్తుందంటే, {idea['how_customer_uses_it']}",
@@ -436,8 +437,13 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             for key in required_text:
                 if not isinstance(idea.get(key), str) or not idea[key].strip():
                     raise ValueError(f"Missing {key}")
-            if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
-                raise ValueError("Video title must be a clear English title")
+            title_words = idea["title"].split()
+            if (
+                not idea["title"].isascii()
+                or not 6 <= len(title_words) <= 12
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"])
+            ):
+                raise ValueError("Video title must be 6–12 clear English words")
             idea["sample_monthly_calculation"] = build_monthly_calculation(idea)
             idea["narration"] = compose_narration(idea)
             if not MIN_NARRATION_WORDS <= len(idea["narration"].split()) <= MAX_NARRATION_WORDS:
@@ -483,6 +489,8 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             for key, minimum in (("cost_breakdown", 3), ("first_30_days", 4), ("risks", 2), ("visual_keywords", 8)):
                 if not isinstance(idea.get(key), list) or len(idea[key]) < minimum:
                     raise ValueError(f"{key} must contain at least {minimum} items")
+            if len(idea["cost_breakdown"]) > 5 or len(idea["first_30_days"]) != 4 or len(idea["risks"]) > 3:
+                raise ValueError("Use 3–5 cost lines, exactly 4 first-month steps and 2–3 risks")
             if len(idea["visual_keywords"]) != BUSINESS_VISUAL_COUNT:
                 raise ValueError("Need exactly 8 visual keywords")
             idea["sources"] = [
