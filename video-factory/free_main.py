@@ -1114,24 +1114,25 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
         },
     ]
 
+    # Render real procedural 3D scenes with Blender before adding readable Telugu overlays.
+    blender_script = ROOT / "blender_business_visuals.py"
+    blender_output = subprocess.run(
+        ["blender", "-b", "--python", str(blender_script), "--", str(output_dir)],
+        capture_output=True, text=True,
+    )
+    if blender_output.returncode:
+        raise RuntimeError("Blender 3D rendering failed: " + (blender_output.stderr or blender_output.stdout)[-5000:])
+
     paths = []
     for index, scene in enumerate(scenes, 1):
-        image = Image.new("RGB", (VIDEO_WIDTH, VIDEO_HEIGHT), (10, 18, 38))
-        pixels = image.load()
-        for y in range(VIDEO_HEIGHT):
-            t = y / max(1, VIDEO_HEIGHT - 1)
-            color = (
-                int(10 + 13 * t),
-                int(20 + 20 * t),
-                int(42 + 34 * t),
-            )
-            for x in range(VIDEO_WIDTH):
-                pixels[x, y] = color
-
+        background_path = output_dir / f"3d-scene-{index:02}.png"
+        if not background_path.exists():
+            raise RuntimeError(f"Missing Blender render: {background_path}")
+        image = Image.open(background_path).convert("RGB").resize((VIDEO_WIDTH, VIDEO_HEIGHT), Image.Resampling.LANCZOS)
         draw = ImageDraw.Draw(image)
-        # Soft decorative circles and the top accent line.
-        draw.ellipse((520, -115, 845, 210), fill=(24, 58, 90))
-        draw.ellipse((-145, 980, 160, 1285), fill=(20, 48, 77))
+        # Darken only the top/bottom safe zones so English title and footer remain legible.
+        draw.rectangle((0, 0, VIDEO_WIDTH, 260), fill=(7, 16, 29))
+        draw.rectangle((0, 1040, VIDEO_WIDTH, VIDEO_HEIGHT), fill=(7, 16, 29))
         draw.rounded_rectangle((42, 48, 678, 56), radius=4, fill=(64, 204, 175))
         small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
         english = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 23)
@@ -1234,7 +1235,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "visual_credits": credits,
         "video_duration_seconds": round(duration(path), 1),
         "video_resolution": "720x1280",
-        "visual_style": "original Telugu business infographic slides",
+        "visual_style": "procedural Blender 3D scenes with PBR materials, Cycles reflections, volumetric lighting, depth of field and Telugu information overlays",
         "subtitle_file": str(path.with_suffix(".srt").relative_to(ROOT)),
         "voice": VOICE,
         "video_file": str(path.relative_to(ROOT)),
