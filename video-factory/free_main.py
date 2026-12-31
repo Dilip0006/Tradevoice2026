@@ -199,7 +199,7 @@ first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
 test_before_spending (simple Telugu; a low-cost way to check demand before investing),
-narration (a natural, friendly, spoken Telugu explanation for a 5th-standard student, 220 to 280 whitespace-separated words; explain the problem, idea, who pays, startup cost, cost items, one sample earning calculation, first steps, first customers, risks and a simple test. Use short sentences, familiar Indian examples, pauses and a conversational storyteller voice. Avoid robotic headings and avoid difficult English words; explain any necessary English word in Telugu),
+narration (a natural, friendly, spoken Telugu explanation for a 5th-standard student, 240 to 300 whitespace-separated words; explain the problem, idea, who pays, startup cost, cost items, one sample earning calculation, first steps, first customers, risks and a simple test. Use short sentences, familiar Indian examples, pauses and a conversational storyteller voice. Avoid robotic headings and avoid difficult English words; explain any necessary English word in Telugu),
 description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
 visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
@@ -221,8 +221,8 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                     raise ValueError(f"Missing {key}")
             if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
                 raise ValueError("Video title must be a clear English title")
-            if not 220 <= len(idea["narration"].split()) <= 280:
-                raise ValueError(f"Narration must be 220-280 words; got {len(idea['narration'].split())}")
+            if not 240 <= len(idea["narration"].split()) <= 300:
+                raise ValueError(f"Narration must be 240-300 words; got {len(idea['narration'].split())}")
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
             source_ids = idea.get("source_ids")
@@ -324,7 +324,7 @@ async def make_voice(text: str, path: Path) -> None:
     tts = edge_tts.Communicate(
         text,
         VOICE,
-        rate=os.getenv("TELUGU_VOICE_RATE", "-5%"),
+        rate=os.getenv("TELUGU_VOICE_RATE", "-8%"),
         pitch=os.getenv("TELUGU_VOICE_PITCH", "-1Hz"),
     )
     await tts.save(str(path))
@@ -360,16 +360,15 @@ def write_srt(text: str, total: float, path: Path, title: str = "") -> None:
     cursor, entries = 0.0, []
     index = 1
     if title:
-        entries.append(f"1\n00:00:00,000 --> 00:00:06,000\n{r'{\\an8}'}{title}\n")
+        entries.append("1\\n00:00:00,000 --> 00:00:06,000\\n{\\\\an8}" + title + "\\n")
         index = 2
     total_weight = sum(weights)
     for offset, (chunk, weight) in enumerate(zip(chunks, weights)):
         end = total if offset == len(chunks) - 1 else cursor + total * weight / total_weight
-        entries.append(f"{index}\n{stamp(cursor)} --> {stamp(end)}\n{chunk}\n")
+        entries.append(f"{index}\\n{stamp(cursor)} --> {stamp(end)}\\n{chunk}\\n")
         cursor = end
         index += 1
-    path.write_text("\n".join(entries), encoding="utf-8")
-
+    path.write_text("\\n".join(entries), encoding="utf-8")
 
 
 def render(images: list[Path], voice: Path, narration: str, output: Path, title: str = "") -> None:
