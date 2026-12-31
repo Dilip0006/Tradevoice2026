@@ -610,7 +610,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             last = exc
             if attempt < 4:
                 retry_note = (
-                    "\\nIMPORTANT VALIDATION FEEDBACK FROM THE PREVIOUS DRAFT: "
+                    "\nIMPORTANT VALIDATION FEEDBACK FROM THE PREVIOUS DRAFT: "
                     + str(exc)
                     + "\\nRegenerate the JSON and correct this exact issue. "
                     + "Do not merely repeat the previous values. "
