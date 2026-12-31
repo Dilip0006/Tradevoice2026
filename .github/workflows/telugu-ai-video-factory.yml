@@ -39,8 +39,8 @@ jobs:
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: gemini-3.5-flash-lite
-      TELUGU_VOICE: te-IN-ShrutiNeural
-      TELUGU_VOICE_RATE: "+0%"
+      TELUGU_VOICE: te-IN-MohanNeural
+      TELUGU_VOICE_RATE: "-8%"
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
       YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'private' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
