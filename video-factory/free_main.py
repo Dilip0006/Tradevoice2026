@@ -260,13 +260,33 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
 
 
 
-def find_commons_image(query: str, path: Path) -> dict:
+def find_commons_image(query: str, path: Path, fallback_index: int = 1) -> dict:
     words = [x for x in re.findall(r"[A-Za-z0-9]+", query) if len(x) > 2]
     search_terms = [query]
     if len(words) >= 2:
         search_terms.append(" ".join(words[:2]))
     if words:
         search_terms.append(words[0])
+
+    # A specific phrase may have no reusable Commons image, especially for
+    # newer Indian food or service ideas. Fall back to broader, still relevant
+    # India photos rather than failing the entire video.
+    if re.search(r"food|kitchen|cook|millet|ragi|tiffin|snack|meal|pickle|spice|recipe", query, re.I):
+        fallback_pool = [
+            "Indian food preparation", "Indian street food market",
+            "traditional Indian kitchen", "Indian vegetables market",
+            "Indian home cooking", "Indian food packaging",
+            "Indian farmers market", "Indian local food shop",
+        ]
+    else:
+        fallback_pool = [
+            "Indian small business", "Indian local shop",
+            "Indian street market customers", "India delivery service",
+            "Indian entrepreneur working", "Indian market stall",
+            "small business owner India", "Indian customer service",
+        ]
+    offset = max(0, fallback_index - 1) % len(fallback_pool)
+    search_terms.extend(fallback_pool[offset:] + fallback_pool[:offset])
     tried = set()
 
     for search_term in search_terms:
@@ -275,7 +295,7 @@ def find_commons_image(query: str, path: Path) -> dict:
         tried.add(search_term.lower())
         params = {
             "action": "query", "generator": "search", "gsrsearch": search_term,
-            "gsrnamespace": 6, "gsrlimit": 50, "prop": "imageinfo",
+            "gsrnamespace": 6, "gsrlimit": 100, "prop": "imageinfo",
             "iiprop": "url|extmetadata", "iiurlwidth": 1400,
             "iiextmetadatalanguage": "en", "format": "json",
         }
@@ -561,7 +581,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         for i, keyword in enumerate(idea["visual_keywords"], 1):
             image = tmpdir / f"visual-{i}.jpg"
             log.info("Finding open-licensed visual %s/8: %s", i, keyword)
-            credits.append(find_commons_image(keyword, image))
+            credits.append(find_commons_image(keyword, image, i))
             images.append(image)
         voice = tmpdir / "telugu-voice.mp3"
         asyncio.run(make_voice(idea["narration"], voice))
