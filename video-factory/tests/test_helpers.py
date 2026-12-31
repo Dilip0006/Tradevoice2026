@@ -113,6 +113,12 @@ class FreePipelineTests(unittest.TestCase):
             simple_telugu("AMC subscription"),
             "ఏడాది సేవా ఒప్పందం నెలవారీ సభ్యత్వం",
         )
+        self.assertEqual(
+            simple_telugu("రీసబుల్ మరియు కన్స్యూమబుల్ వస్తువులు"),
+            "తిరిగి వాడగలిగే మరియు వాడి అయిపోయే వస్తువు వస్తువులు",
+        )
+        self.assertEqual(simple_telugu("చిన్న ఆఫీసులకు డిస్కౌంట్ ధర"), "చిన్న కార్యాలయాలకు తక్కువ ధర")
+        self.assertNotIn("సెక్యూరిటీ", simple_telugu("సెక్యూరిటీ డిపాజిట్ తిరిగి ఇస్తాము"))
 
 
     def test_english_business_name_uses_latin_font(self):
