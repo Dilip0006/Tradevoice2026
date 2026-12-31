@@ -210,8 +210,20 @@ def simple_telugu(value: str) -> str:
         ("ప్రివెంటివ్ మెయింటెనెన్స్", "ముందస్తు తనిఖీ మరియు శుభ్రపరచడం"),
         ("రెన్యూవల్", "మళ్లీ కొనసాగించడం"),
         ("ఫీడ్‌బ్యాక్", "అభిప్రాయం"),
+        ("ఫీడ్ బ్యాక్", "అభిప్రాయం"),
         ("డోర్‌స్టెప్", "ఇంటి వద్దకే"),
         ("సర్వీసింగ్", "తనిఖీ మరియు చిన్న మరమ్మత్తులు"),
+        (r"(?i)FSSAI", "ఆహార భద్రతా శాఖ"),
+        (r"(?i)FoSCoS|ఫొస్కాస్", "ఆహార వ్యాపార నమోదు వెబ్‌సైట్"),
+        (r"(?i)Udyam|ఉడ్యమ్", "చిన్న వ్యాపార నమోదు వెబ్‌సైట్"),
+        (r"(?i)MSME|ఎంఎస్ఎంఈ", "చిన్న వ్యాపారం"),
+        (r"(?i)millet tiffin", "చిరుధాన్యాల టిఫిన్"),
+        ("మిల్హెట్స్", "చిరుధాన్యాలు"),
+        ("మిల్లెట్స్", "చిరుధాన్యాలు"),
+        ("రిస్టాక్", "మళ్లీ నింపడం"),
+        ("అడ్వాన్స్", "ముందుగానే చెల్లింపు"),
+        ("పైలట్ రన్", "చిన్న పరీక్ష"),
+        ("స్టెయిన్‌లెస్ స్టీల్", "స్టీల్"),
     )
     for old, new in replacements:
         text_value = re.sub(old, new, text_value)
@@ -742,6 +754,57 @@ def _body_font(text: str, size: int, bold: bool = False):
     return _font(size, bold=bold)
 
 
+def _font_for_word(word: str, size: int, bold: bool = False):
+    # Mixed Telugu/English text is drawn word-by-word with a font that has
+    # the needed glyphs, avoiding empty square boxes for English terms.
+    if re.search(r"[A-Za-z]", str(word)):
+        path = (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+            if bold else
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        )
+        return ImageFont.truetype(path, size=size)
+    return _font(size, bold=bold)
+
+
+def _wrap_mixed_text(draw, text: str, size: int, max_width: int,
+                     bold: bool = False) -> list[str]:
+    words = str(text).split()
+    if not words:
+        return [""]
+    lines, current = [], []
+    space_width = draw.textlength(" ", font=ImageFont.truetype(
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size=size
+    ))
+    for word in words:
+        trial = current + [word]
+        width = sum(
+            draw.textlength(part, font=_font_for_word(part, size, bold=bold))
+            for part in trial
+        ) + space_width * max(0, len(trial) - 1)
+        if current and width > max_width:
+            lines.append(" ".join(current))
+            current = [word]
+        else:
+            current = trial
+    if current:
+        lines.append(" ".join(current))
+    return lines
+
+
+def _draw_mixed_line(draw, text: str, x: int, y: int, size: int,
+                     fill, bold: bool = False) -> None:
+    space_font = ImageFont.truetype(
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size=size
+    )
+    space_width = draw.textlength(" ", font=space_font)
+    cursor = x
+    for word in str(text).split():
+        font = _font_for_word(word, size, bold=bold)
+        draw.text((cursor, y), word, font=font, fill=fill, stroke_width=0)
+        cursor += draw.textlength(word, font=font) + space_width
+
+
 def _wrap_text(draw, text: str, font, max_width: int) -> list[str]:
     words = str(text).split()
     if not words:
@@ -763,19 +826,18 @@ def _draw_wrapped(draw, text: str, x: int, y: int, max_width: int,
                   bold: bool = False) -> int:
     size = font_size
     while size >= 18:
-        font = _font(size, bold=bold)
-        lines = _wrap_text(draw, text, font, max_width)
+        lines = _wrap_mixed_text(draw, text, size, max_width, bold=bold)
         line_height = size + 15
         if len(lines) * line_height <= max_height:
             break
         size -= 2
     else:
-        font = _font(18, bold=bold)
-        lines = _wrap_text(draw, text, font, max_width)
+        size = 18
+        lines = _wrap_mixed_text(draw, text, size, max_width, bold=bold)
         line_height = 33
 
     for line in lines:
-        draw.text((x, y), line, font=font, fill=fill, stroke_width=0)
+        _draw_mixed_line(draw, line, x, y, size, fill, bold=bold)
         y += line_height
     return y
 
