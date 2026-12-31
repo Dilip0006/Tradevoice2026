@@ -1,8 +1,8 @@
-name: Telugu AI Video Factory
+name: Telugu AI Video Factory (Free)
 
 on:
   schedule:
-    # Three runs each day: 9:15 AM, 2:15 PM, and 7:15 PM India time.
+    # Three daily runs: 9:15 AM, 2:15 PM, and 7:15 PM India time.
     - cron: "15 9,14,19 * * *"
       timezone: "Asia/Kolkata"
   workflow_dispatch:
@@ -27,17 +27,12 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
-      SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-      SARVAM_CHAT_MODEL: sarvam-105b
-      SARVAM_TTS_MODEL: bulbul:v3
-      SARVAM_TTS_SPEAKER: shubh
-      SARVAM_TTS_PACE: "1.03"
-      FAL_KEY: ${{ secrets.FAL_KEY }}
-      FAL_VIDEO_MODEL: minimax/h3-max-turbo/text-to-video
-      VIDEO_RESOLUTION: 480P
-      SCENE_DURATION_SECONDS: "6"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: gemini-3.5-flash-lite
+      TELUGU_VOICE: te-IN-ShrutiNeural
+      TELUGU_VOICE_RATE: "+0%"
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
       YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'private' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -73,10 +68,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r video-factory/requirements.txt
 
-      - name: Validate required secrets
+      - name: Validate the required free-tier key
         run: |
-          test -n "$SARVAM_API_KEY" || (echo "SARVAM_API_KEY is missing" && exit 1)
-          test -n "$FAL_KEY" || (echo "FAL_KEY is missing" && exit 1)
+          test -n "$GEMINI_API_KEY" || (echo "GEMINI_API_KEY is missing" && exit 1)
 
       - name: Run code and helper tests
         run: |
@@ -87,7 +81,7 @@ jobs:
       - name: Generate and optionally publish videos
         run: |
           cd video-factory
-          python main.py
+          python free_main.py
 
       - name: Save topic history
         run: |
@@ -107,4 +101,4 @@ jobs:
             video-factory/output/**/*.mp4
             video-factory/output/**/*.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
