@@ -433,7 +433,7 @@ def render(images: list[Path], voice: Path, narration: str, output: Path, title:
         scenes = tmpdir / "scenes.mp4"
         ffmpeg(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(scenes)])
         sub = tmpdir / "captions.srt"
-        write_srt(narration, voice_seconds, sub, title)
+        write_srt(narration, voice_seconds, sub)
         vf = f"subtitles={sub.as_posix()}:force_style='FontName=Noto Sans Telugu,FontSize=23,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=70'"
         output.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg([
