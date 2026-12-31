@@ -8,7 +8,7 @@ The project lives in the video-factory folder of the Dilip0006/Tradevoice2026 re
 
 1. Sarvam-105B creates a short Telugu script, title, description, three scene prompts, and source links.
 2. The pipeline checks that at least one source URL is reachable and belongs to a reputable or institutional domain.
-3. fal.ai H3 Max Turbo creates three 5-second vertical AI scenes.
+3. fal.ai H3 Max Turbo creates three 6-second vertical AI scenes.
 4. Sarvam Bulbul v3 creates Telugu narration.
 5. FFmpeg joins the scenes, adds Telugu subtitles, and exports a vertical MP4.
 6. YouTube and Instagram publishing run only when publishing is explicitly enabled and the matching account credentials are configured.
@@ -34,7 +34,7 @@ You can also open Actions → Telugu AI Video Factory → Run workflow and selec
 
 - Create an API key: https://fal.ai/dashboard/keys
 - The configured model is minimax/h3-max-turbo/text-to-video.
-- Each video uses three 5-second scenes at 480p. Video generation is metered by generated seconds.
+- Each video uses three 6-second scenes at 480p. Video generation is metered by generated seconds.
 
 ## 2. Add GitHub Actions secrets
 
@@ -118,11 +118,11 @@ Local runs also default to no publishing.
 
 ## Estimated variable cost
 
-The configured video model currently lists US$0.025 per generated second at 480p. One finished video uses 3 × 5-second scenes:
+The configured video model currently lists US$0.025 per generated second at 480p. One finished video uses 3 × 6-second scenes:
 
-- One video: about US$0.375 in video generation.
-- Three videos per day: about US$1.125 per day.
-- 30 days: about US$33.75 per month (video generation only).
+- One video: about US$0.45 in video generation.
+- Three videos per day: about US$1.35 per day.
+- 30 days: about US$40.50 per month (video generation only).
 
 Sarvam speech is separately billed per 1,000 characters; the current public pay-as-you-go rate for Bulbul v3 is ₹3 per 1,000 characters before GST. LLM usage, retries, storage, and any platform charges are additional. Rates can change; check provider dashboards before production.
 
