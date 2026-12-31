@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp, _body_font,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp, _body_font, _font_for_word, _wrap_mixed_text,
 )
 
 
@@ -98,6 +98,19 @@ class FreePipelineTests(unittest.TestCase):
     def test_english_business_name_uses_latin_font(self):
         font = _body_font("Panta Sambara Kit Hub", 26)
         self.assertIn("DejaVu Sans", font.getname()[0])
+
+
+    def test_mixed_language_infographic_fonts(self):
+        latin = _font_for_word("Prakruthi", 26)
+        telugu = _font_for_word("వ్యాపారం", 26)
+        self.assertIn("DejaVu Sans", latin.getname()[0])
+        self.assertIn("Noto Sans Telugu", telugu.getname()[0])
+        from PIL import Image, ImageDraw
+        image = Image.new("RGB", (720, 1280), "white")
+        draw = ImageDraw.Draw(image)
+        lines = _wrap_mixed_text(draw, "ప్రకృతి Dabba Seva ఇంటి వద్ద", 26, 600)
+        self.assertGreaterEqual(len(lines), 1)
+        self.assertIn("Dabba", " ".join(lines))
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
