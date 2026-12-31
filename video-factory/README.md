@@ -1,138 +1,100 @@
-# Telugu AI Video Factory
+# Telugu AI Video Factory — Free-first edition
 
-An automated pipeline that creates three Telugu fact videos per day and can publish them to YouTube Shorts and Instagram Reels.
+This is the free-first version of the Telugu facts video generator.
 
-The project lives in the video-factory folder of the Dilip0006/Tradevoice2026 repository. It does not modify the repository's other projects.
+## What changes to keep it free
 
-## What it does
+- Gemini API Free Tier: Telugu scripts, titles and descriptions. Use a Google AI Studio key on the Free Tier. Do not link billing. The free quota is limited and may differ by account/model.
+- Edge TTS: online Telugu neural voice through the community Python package edge-tts. It needs no API key, but it is not a guaranteed unlimited production API; service availability and terms can change.
+- Wikimedia Commons: finds images and accepts only public-domain, CC0, CC BY and CC BY-SA licences. Each image's author, licence and file-page URL are retained for attribution.
+- FFmpeg: applies slow zoom/pan animation, Telugu subtitles and voice, then creates a vertical MP4.
+- GitHub Actions: scheduled runs use standard runners in this public repository, which GitHub currently lists as free.
 
-1. Sarvam-105B creates a short Telugu script, title, description, three scene prompts, and source links.
-2. The pipeline checks that at least one source URL is reachable and belongs to a reputable or institutional domain.
-3. fal.ai H3 Max Turbo creates three 6-second vertical AI scenes.
-4. Sarvam Bulbul v3 creates Telugu narration.
-5. FFmpeg joins the scenes, adds Telugu subtitles, and exports a vertical MP4.
-6. YouTube and Instagram publishing run only when publishing is explicitly enabled and the matching account credentials are configured.
-7. The run uploads the MP4 and JSON metadata as a GitHub Actions artifact. Topic history is committed to avoid repeating recent subjects.
+**Important trade-off:** a fully AI-generated moving-scene service is not dependably free for three videos every day. This free-first version uses open-licensed photographs animated with camera motion instead of text-to-video AI scenes. It removes the paid fal.ai and Sarvam API dependencies.
 
-The source-link check is a basic reachability/domain check, not a full editorial fact-check. Review facts and source pages before enabling public posting.
+## Output
 
-## Schedule
+Three daily runs at 9:15 AM, 2:15 PM and 7:15 PM Asia/Kolkata. Each run generates one Telugu short video, then uploads the MP4 and metadata as a GitHub Actions artifact.
 
-GitHub Actions is scheduled for 9:15 AM, 2:15 PM, and 7:15 PM Asia/Kolkata time. Each scheduled run creates one video, for three videos per day.
+Each video contains:
+1. An AI-generated Telugu fact script and title.
+2. Three open-licensed documentary images.
+3. Telugu AI narration.
+4. Animated zoom/pan, Telugu subtitles, source links and image credits.
+5. A 9:16 vertical MP4.
 
-You can also open Actions → Telugu AI Video Factory → Run workflow and select 1, 2, or 3 videos.
+The source checker verifies trusted domains and link availability; it does not fully fact-check whether the cited page proves the generated claim. Review before posting.
 
-## 1. Create API keys
+## 1. Get a free Gemini key
 
-### Sarvam (Telugu script + voice)
+1. Open https://aistudio.google.com/apikey
+2. Sign in and create an API key.
+3. Use the Free Tier project/model option.
+4. Do not attach a billing account or upgrade the project if you want no API charges.
+5. Check that the model is available under your account's free quota.
 
-- Create an API key from the Sarvam dashboard: https://dashboard.sarvam.ai/
-- One Sarvam key is used for both text generation and Telugu speech.
-- Default voice is shubh (Bulbul v3). You can change it later to ratan or another supported Telugu speaker.
+The configured model is gemini-3.5-flash-lite. Google documents a Free Tier with no-cost input/output tokens for eligible models. Limits depend on model and project. Google may use Free Tier prompts and responses to improve its products, so do not send personal or confidential information.
 
-### fal.ai (AI video scenes)
+## 2. Add one GitHub secret
 
-- Create an API key: https://fal.ai/dashboard/keys
-- The configured model is minimax/h3-max-turbo/text-to-video.
-- Each video uses three 6-second scenes at 480p. Video generation is metered by generated seconds.
+Open:
+https://github.com/Dilip0006/Tradevoice2026/settings/secrets/actions
 
-## 2. Add GitHub Actions secrets
+Add:
 
-Open the repository on GitHub:
-
-**Settings → Secrets and variables → Actions → New repository secret**
-
-Required secrets:
-
-| Secret name | Purpose |
+| Secret name | Value |
 |---|---|
-| SARVAM_API_KEY | Telugu LLM and voice |
-| FAL_KEY | AI video scenes |
+| GEMINI_API_KEY | Your Google AI Studio API key |
 
-Optional YouTube secrets:
+That is the only required key for video creation. Do not add Sarvam or fal.ai keys.
 
-| Secret name | Purpose |
-|---|---|
-| GOOGLE_CLIENT_ID | Google OAuth client ID |
-| GOOGLE_CLIENT_SECRET | Google OAuth client secret |
-| GOOGLE_REFRESH_TOKEN | OAuth refresh token with YouTube upload permission |
+## 3. Run your first test video
 
-Optional Instagram secrets:
+Open:
+https://github.com/Dilip0006/Tradevoice2026/actions/workflows/telugu-ai-video-factory.yml
 
-| Secret name | Purpose |
-|---|---|
-| META_ACCESS_TOKEN | Meta access token with Instagram publishing permission |
-| INSTAGRAM_USER_ID | Instagram professional account ID |
-| CLOUDINARY_URL | Cloudinary credentials; hosts the video at a public HTTPS URL while Instagram imports it |
+Then:
+1. Click Run workflow.
+2. Select one video.
+3. Click Run workflow to start.
+4. Wait for the run to finish.
+5. Open the completed run and download the MP4 in Artifacts.
 
-Never put API keys, access tokens, OAuth secrets, or .env files in source code or commit them to Git.
+Keep AUTO_PUBLISH=false for the first test. It creates a draft and does not upload it to social media.
 
-## 3. Add repository variables
+## 4. Optional social publishing
 
-Open **Settings → Secrets and variables → Actions → Variables** and add:
+After reviewing the first output, social publishing can be connected.
 
-| Variable | Initial value | Meaning |
-|---|---|---|
-| AUTO_PUBLISH | false | Creates videos without posting |
-| YOUTUBE_PRIVACY_STATUS | private | YouTube visibility: private, unlisted, or public |
-| META_GRAPH_VERSION | v27.0 | Meta Graph API version |
+YouTube secrets:
+- GOOGLE_CLIENT_ID
+- GOOGLE_CLIENT_SECRET
+- GOOGLE_REFRESH_TOKEN
 
-**First test:** keep AUTO_PUBLISH=false. Run the workflow manually, download the artifact, and listen/watch to verify the Telugu pronunciation, visuals, subtitles, and facts.
+Instagram secrets:
+- META_ACCESS_TOKEN
+- INSTAGRAM_USER_ID
+- CLOUDINARY_URL
 
-**Enable publishing only after testing:** set AUTO_PUBLISH=true. Set YOUTUBE_PRIVACY_STATUS=public only when you are ready for videos to appear publicly. Instagram publishing will happen when its three optional secrets are configured.
+YouTube and Meta access have API quotas, account eligibility, token and app-review requirements. Cloudinary has its own free-plan limits. This code does not itself charge for publishing, but these external free allowances are not unlimited.
 
-## YouTube setup
+To turn publishing on, create the required account credentials and set repository variable AUTO_PUBLISH=true. Keep YOUTUBE_PRIVACY_STATUS=private until you deliberately change it to public.
 
-1. Open https://console.cloud.google.com/ and create or select a Google Cloud project.
-2. Enable YouTube Data API v3.
-3. Configure the OAuth consent screen and create an OAuth client.
-4. Authorize the channel with the https://www.googleapis.com/auth/youtube.upload scope and obtain a refresh token.
-5. Store the client ID, client secret, and refresh token as the three YouTube repository secrets above.
+## Local Windows test
 
-Some new or unverified API projects may be subject to YouTube upload restrictions or audit requirements. Start with private uploads.
-
-## Instagram setup
-
-1. Convert the Instagram account to a Professional (Creator or Business) account.
-2. Link it to a Facebook Page.
-3. Create a Meta developer app and enable Instagram Graph API / content publishing.
-4. Obtain a token with the permissions needed to publish content, including instagram_content_publish and the required Page/Instagram account access.
-5. Add the token and Instagram professional account ID as repository secrets.
-6. Create a Cloudinary account and set its CLOUDINARY_URL as a repository secret. Instagram must be able to fetch the video from a public HTTPS URL.
-
-Meta permissions, app review, account eligibility, token expiry, and publishing limits still apply. A consumer/personal Instagram account cannot use this publishing integration.
-
-## Local test on Windows
-
-1. Install Python 3.11 and FFmpeg.
-2. Copy .env.example to .env and fill only the two required API keys.
-3. In PowerShell, run:
+Install Python 3.11 and FFmpeg, copy .env.example to .env, add GEMINI_API_KEY, then run from PowerShell:
 
     cd video-factory
     python -m venv .venv
     .venv\Scripts\Activate.ps1
     pip install -r requirements.txt
-    python main.py
+    python free_main.py
 
-Local runs also default to no publishing.
+## Limits and licensing
 
-## Estimated variable cost
-
-The configured video model currently lists US$0.025 per generated second at 480p. One finished video uses 3 × 6-second scenes:
-
-- One video: about US$0.45 in video generation.
-- Three videos per day: about US$1.35 per day.
-- 30 days: about US$40.50 per month (video generation only).
-
-Sarvam speech is separately billed per 1,000 characters; the current public pay-as-you-go rate for Bulbul v3 is ₹3 per 1,000 characters before GST. LLM usage, retries, storage, and any platform charges are additional. Rates can change; check provider dashboards before production.
-
-GitHub Actions standard runners are free for public repositories, subject to GitHub's usage and policy limits.
-
-## Notes
-
-- Videos are 9:16, 540 × 960 output, with original AI voice and subtitles.
-- AI scenes are generated without their own soundtrack; the generated Telugu voice is added separately.
-- No unlicensed background music is included.
-- An AI-content disclosure is added to captions/descriptions.
-- Topic URLs are checked for reachability and trusted domains. This does not replace human review.
-- Never rely on automated output as the sole source for medical, financial, legal, or safety advice.
+- Free does not mean unlimited. Gemini has account/project/model quotas.
+- Edge TTS is an online community integration without a guaranteed service level. Confirm current terms and suitability before using outputs commercially or monetizing a channel.
+- Wikimedia licences vary by file. The script filters common CC0, CC BY, CC BY-SA and public-domain labels and saves attribution fields. Verify the file page/licence before commercial use.
+- Public GitHub repositories expose source code. API keys must go in Actions Secrets, never in source files.
+- YouTube and Meta publishing follow their own API limits and platform policies.
+- Avoid repetitive mass-produced low-value videos; add original commentary and review every factual claim.
