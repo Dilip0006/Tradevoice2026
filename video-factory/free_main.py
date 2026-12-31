@@ -738,15 +738,28 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
         draw.text((48, 83), "INDIA BUSINESS IDEA", font=english, fill=(125, 228, 205))
         draw.text((592, 86), f"{index:02}/08", font=small, fill=(205, 220, 239))
 
-        heading_font = _font(43, bold=True)
-        heading_lines = _wrap_text(draw, scene["heading"], heading_font, 620)
         hy = 145
+        card_top = 285
+        if index == 1:
+            # The cover uses the actual English title in a clear, prominent line.
+            title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 29)
+            title_lines = _wrap_text(draw, title, title_font, 620)
+            for line in title_lines[:3]:
+                draw.text((48, hy), line, font=title_font, fill=(255, 255, 255))
+                hy += 40
+            hy += 8
+            heading_font = _font(38, bold=True)
+            card_top = max(365, hy + 58)
+        else:
+            heading_font = _font(43, bold=True)
+
+        heading_lines = _wrap_text(draw, scene["heading"], heading_font, 620)
         for line in heading_lines[:2]:
             draw.text((48, hy), line, font=heading_font, fill=(255, 255, 255))
             hy += 58
 
         # Main information card leaves the bottom caption-safe region clear.
-        card_top, card_bottom = 285, 1030
+        card_bottom = 1030
         draw.rounded_rectangle(
             (32, card_top, 688, card_bottom),
             radius=30,
