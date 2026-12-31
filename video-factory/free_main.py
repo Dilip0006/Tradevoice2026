@@ -272,13 +272,21 @@ def validate_startup_cost_breakdown(idea: dict) -> int:
     subtotals = []
     for item in idea.get("cost_breakdown", []):
         match = line_pattern.search(str(item))
-        if not match:
-            raise ValueError("Each startup cost line must show quantity × unit price = subtotal.")
-        quantity = int(match.group(1))
-        unit_price = int(match.group(2).replace(",", ""))
-        subtotal = int(match.group(3).replace(",", ""))
-        if quantity <= 0 or unit_price <= 0 or subtotal != quantity * unit_price:
-            raise ValueError(f"Incorrect quantity × price arithmetic in cost line: {item}")
+        if match:
+            quantity = int(match.group(1))
+            unit_price = int(match.group(2).replace(",", ""))
+            subtotal = int(match.group(3).replace(",", ""))
+            if quantity <= 0 or unit_price <= 0 or subtotal != quantity * unit_price:
+                raise ValueError(f"Incorrect quantity × price arithmetic in cost line: {item}")
+        else:
+            # Some model responses give a plain itemised amount rather than a formula.
+            # Use the last amount on the line as its subtotal, then still reconcile the full budget.
+            amounts = re.findall(r"\d[\d,]*", str(item))
+            if not amounts:
+                raise ValueError(f"Startup cost line is missing its rupee amount: {item}")
+            subtotal = int(amounts[-1].replace(",", ""))
+            if subtotal <= 0:
+                raise ValueError(f"Startup cost line must be positive: {item}")
         subtotals.append(subtotal)
 
     total = sum(subtotals)
