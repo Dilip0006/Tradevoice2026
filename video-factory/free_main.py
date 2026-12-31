@@ -34,7 +34,7 @@ UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; 
 VOICE = os.getenv("TELUGU_VOICE", "te-IN-MohanNeural")
 MIN_VIDEO_SECONDS = 210.0
 MIN_NARRATION_WORDS = 260
-MAX_NARRATION_WORDS = 520
+MAX_NARRATION_WORDS = 760
 BUSINESS_VISUAL_COUNT = 8
 VIDEO_WIDTH = 720
 VIDEO_HEIGHT = 1280
@@ -462,11 +462,11 @@ first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
 test_before_spending (simple Telugu; a low-cost way to check demand before investing),
-narration (a short, friendly Telugu opening hook of about 40–80 words; the Python program expands the structured business details into the complete spoken explanation; use only Telugu script for Telugu words, never Hindi/Devanagari/Tamil/Kannada/Malayalam letters; avoid jargon like AMC, preventive maintenance and subscription unless explained in very simple Telugu),
+narration (a short, friendly Telugu opening hook of about 25–45 words; do not repeat the whole business plan in the hook because the Python program expands the structured details into the complete spoken explanation; use only Telugu script for Telugu words, never Hindi/Devanagari/Tamil/Kannada/Malayalam letters; avoid jargon unless explained in very simple Telugu),
 description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
 visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
-Make all rupee calculations internally consistent. In monthly examples, show sales, direct costs and the amount left before any other overheads; do not call it guaranteed net profit. Clearly say real costs and demand vary by city and must be checked locally.
+Make all rupee calculations internally consistent. In monthly examples, show sales, direct costs and the amount left before any other overheads; do not call it guaranteed net profit. Clearly say real costs and demand vary by city and must be checked locally. Keep the complete spoken explanation detailed but focused, ideally 350–700 words, and never repeat the same fact in multiple sections.
 Do not invent market-size statistics, laws, grants, official partnerships or exact government benefits.
 """
     last = None
