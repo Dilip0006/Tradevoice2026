@@ -470,6 +470,9 @@ def caption_for(idea: dict, credits: list[dict]) -> str:
     return (
         f"{idea['description']}\n\n"
         f"Business idea: {idea['business_name']}\n"
+        f"New mechanism: {idea['innovation_mechanism']}\n"
+        f"What existing options miss: {idea['what_existing_options_miss']}\n"
+        f"Why customers return: {idea['repeat_customer_reason']}\n"
         f"Who it helps: {idea['target_customer']}\n"
         f"Problem: {idea['problem']}\n"
         f"Solution: {idea['solution']}\n"
