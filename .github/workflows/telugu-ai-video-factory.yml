@@ -110,8 +110,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add video-factory/state/topics.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update Telugu facts topic history [skip ci]"
-            git push
+            # Keep the freshly generated topic history, but base its commit on
+            # the latest remote main so concurrent edits cannot reject the push.
+            cp video-factory/state/topics.json /tmp/topics-generated.json
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/topics-generated.json video-factory/state/topics.json
+            git add video-factory/state/topics.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Update Telugu facts topic history [skip ci]"
+              git push origin HEAD:main
+            fi
           fi
 
       - name: Upload generated videos and metadata
