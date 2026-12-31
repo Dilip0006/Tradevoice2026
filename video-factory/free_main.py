@@ -236,6 +236,12 @@ def simple_telugu(value: str) -> str:
         ("కనెక్ట్", "సంప్రదిస్తారు"),
         ("స్టాక్", "నిల్వలోని సరుకు"),
         ("డిపాజిట్", "తిరిగి ఇచ్చే హామీ డబ్బు"),
+        ("రీ-యూజబుల్", "మళ్లీ వాడగలిగే"),
+        ("రీసైక్లింగ్", "మళ్లీ వాడటం"),
+        ("రీసైకిల్", "మళ్లీ వాడటం"),
+        (r"(?i)\bUPI\b", "ఫోన్ ద్వారా చెల్లింపు"),
+        (r"(?i)\breusable\b", "మళ్లీ వాడగలిగే"),
+        (r"(?i)\brental\b", "అద్దె"),
     )
     for old, new in replacements:
         text_value = re.sub(old, new, text_value)
@@ -256,6 +262,38 @@ def format_inr(value: int) -> str:
     if prefix:
         groups.insert(0, prefix)
     return ",".join(groups + [last])
+
+
+def validate_startup_cost_breakdown(idea: dict) -> int:
+    """Check quantity × unit-price arithmetic and match line subtotals to the stated budget."""
+    line_pattern = re.compile(
+        r"(\d+)\s*[×x]\s*(?:₹|రూ\.?\s*)?([\d,]+)\s*=\s*(?:₹|రూ\.?\s*)?([\d,]+)"
+    )
+    subtotals = []
+    for item in idea.get("cost_breakdown", []):
+        match = line_pattern.search(str(item))
+        if not match:
+            raise ValueError("Each startup cost line must show quantity × unit price = subtotal.")
+        quantity = int(match.group(1))
+        unit_price = int(match.group(2).replace(",", ""))
+        subtotal = int(match.group(3).replace(",", ""))
+        if quantity <= 0 or unit_price <= 0 or subtotal != quantity * unit_price:
+            raise ValueError(f"Incorrect quantity × price arithmetic in cost line: {item}")
+        subtotals.append(subtotal)
+
+    total = sum(subtotals)
+    budget_values = [
+        int(value.replace(",", ""))
+        for value in re.findall(r"\d[\d,]*", str(idea.get("estimated_startup_budget", "")))
+    ]
+    if len(budget_values) < 2:
+        raise ValueError("Startup budget must show a low and high estimate.")
+    low, high = budget_values[0], budget_values[1]
+    if low <= 0 or high < low or not low <= total <= high:
+        raise ValueError(
+            f"Startup cost lines total ₹{total}, but stated startup budget is ₹{low}–₹{high}. Make them match."
+        )
+    return total
 
 
 def build_monthly_calculation(idea: dict) -> str:
@@ -310,7 +348,6 @@ def compose_narration(idea: dict) -> str:
     risks = idea["risks"][:3]
     calculation = build_monthly_calculation(idea)
     parts = [
-        "నమస్కారం స్నేహితులారా! మన చుట్టూ ఉన్న ఒక చిన్న సమస్యను తెలివిగా ఎలా వ్యాపారంగా మార్చవచ్చో ఈరోజు చూద్దాం.",
         idea.get("narration", ""),
         f"ముందుగా సమస్య ఏంటంటే, {idea['problem']}",
         f"ఈ సమస్యకు మన పరిష్కారం, {idea['solution']}",
@@ -319,9 +356,11 @@ def compose_narration(idea: dict) -> str:
         f"ఇప్పటికే ఉన్న దుకాణాలు లేదా సేవల్లో కనిపించే లోటు, {idea['what_existing_options_miss']}",
         f"ఈ ఆలోచన ముఖ్యంగా వీళ్లకు ఉపయోగపడుతుంది: {idea['target_customer']}",
         f"వాళ్లు మళ్లీ ఎందుకు వస్తారంటే, {idea['repeat_customer_reason']}",
+        f"ఏడాది పొడవునా ఈ వ్యాపారానికి పని ఎలా ఉంటుందంటే, {idea['seasonality']}",
         f"ఏవి తిరిగి తీసుకోవాలి, ఏవి వాడి అయిపోతాయి అంటే, {idea['reusable_vs_consumable']}",
         f"ధర ఎలా పెట్టాలి, డబ్బు ఎప్పుడు తీసుకోవాలి అంటే, {idea['pricing_and_payment']}",
-        f"మనకు డబ్బు ఎలా వస్తుందంటే, {idea['revenue_model']}",
+        "తిరిగి ఇచ్చే హామీ డబ్బు మీ ఆదాయం కాదు. వస్తువు తిరిగి వచ్చినప్పుడు ఆ డబ్బు కొనేవారికి తిరిగి ఇవ్వాలి. నెల లెక్కలో అద్దె లేదా సేవకు తీసుకున్న డబ్బు మాత్రమే ఆదాయంగా లెక్క పెట్టాలి.",
+        f"మనకు నిజంగా ఆదాయం ఎలా వస్తుందంటే, {idea['revenue_model']}",
         f"ఈ వ్యాపారానికి మొదట అవసరమైన ఖర్చు సుమారు {idea['estimated_startup_budget']}.",
         "ఈ ఖర్చు ఏ దేనికి అనేది చూద్దాం. " + " ".join(cost_items),
         "ఇప్పుడు ఒక నెల లెక్క చూద్దాం. " + calculation,
@@ -364,7 +403,11 @@ food item with a new brand or packet is not sufficiently original.
 Do not claim the idea is the first ever in India. Prefer low initial investment (pilot target ₹500–₹25,000),
 no large shop rent, no heavy machinery and little or no inventory.
 The idea must be possible in an Indian town, district, village or city, with realistic local customers.
-Explain exactly why the target customer would pay and why they might come back next month.
+Prefer ideas that can earn throughout the year. Avoid a business that only earns on one festival day
+unless the same products or service can serve multiple festivals, weddings, housewarmings, shops and
+other occasions across the year. Explain exactly why the target customer would pay and why they might
+come back next month. State clearly whether demand is year-round or seasonal. Monthly transactions
+must be a conservative average across all 12 months, not a festival-month peak.
 The difference from existing options must be a real process or business-model improvement, not merely
 "better quality", "low price", "good service" or attractive packaging.
 When describing the competition gap, never claim that no similar service exists anywhere or that
@@ -377,7 +420,10 @@ Show a tiny paid pilot that can be tested with customers before spending much mo
 Use short spoken Telugu sentences that a 5th-standard student can follow. Explain the customer journey.
 Clearly separate reusable or returnable items from things that get used up or replaced.
 Give a clear price, payment timing, deposit and return rule where relevant.
-Show a cost list with quantity × unit price = subtotal; keep startup costs separate from monthly costs.
+A refundable deposit is NOT sales, income or profit. Never count refundable deposits in revenue or in
+the monthly calculation; explain that the deposit is returned after the reusable item comes back.
+Show a cost list with quantity × unit price = subtotal; line subtotals must add up to the lower end
+of the startup budget range. Keep startup costs separate from monthly costs.
 The Python program calculates the monthly example from numeric inputs; do not invent free-text arithmetic.
 If food is involved, remind viewers to check FSSAI requirements before selling.
 If registration is mentioned, describe only what the official source actually says.
@@ -403,6 +449,7 @@ how_customer_uses_it (simple Telugu, 2–4 short sentences explaining how one bu
 reusable_vs_consumable (simple Telugu; clearly say what is returned/reused and what is used up/replaced),
 pricing_and_payment (simple Telugu; exact example price, payment timing and deposit/return rules),
 nearby_competitor_check (simple Telugu; how to check 3 local alternatives),
+seasonality (simple Telugu; say whether demand is year-round or seasonal and explain the yearly average),
 why_different (simple Telugu; explain the clever new combination),
 estimated_startup_budget (a realistic rupee range, clearly called an estimate),
 cost_breakdown (array of 3 to 5 Telugu items; each shows quantity × unit price = subtotal),
@@ -432,7 +479,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                 "why_different", "estimated_startup_budget", "revenue_model",
                 "customer_getting_plan", "test_before_spending", "narration", "description",
                 "how_customer_uses_it", "reusable_vs_consumable", "pricing_and_payment",
-                "nearby_competitor_check",
+                "nearby_competitor_check", "seasonality",
             )
             for key in required_text:
                 if not isinstance(idea.get(key), str) or not idea[key].strip():
@@ -456,7 +503,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             telugu_fields = (
                 "innovation_mechanism", "what_existing_options_miss", "repeat_customer_reason",
                 "target_customer", "problem", "solution", "how_customer_uses_it",
-                "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check",
+                "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check", "seasonality",
                 "why_different", "estimated_startup_budget", "revenue_model",
                 "sample_monthly_calculation", "test_before_spending", "description", "narration",
             )
@@ -491,6 +538,9 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                     raise ValueError(f"{key} must contain at least {minimum} items")
             if len(idea["cost_breakdown"]) > 5 or len(idea["first_30_days"]) != 4 or len(idea["risks"]) > 3:
                 raise ValueError("Use 3–5 cost lines, exactly 4 first-month steps and 2–3 risks")
+            validate_startup_cost_breakdown(idea)
+            if re.search(r"హామీ డబ్బు|డిపాజిట్", idea["revenue_model"]):
+                raise ValueError("Refundable deposit is not revenue. Put only rental/service fees in revenue_model.")
             if len(idea["visual_keywords"]) != BUSINESS_VISUAL_COUNT:
                 raise ValueError("Need exactly 8 visual keywords")
             idea["sources"] = [
@@ -705,6 +755,7 @@ def caption_for(idea: dict, credits: list[dict]) -> str:
         f"New mechanism: {idea['innovation_mechanism']}\n"
         f"What existing options miss: {idea['what_existing_options_miss']}\n"
         f"Why customers return: {idea['repeat_customer_reason']}\n"
+        f"Demand across the year: {idea['seasonality']}\n"
         f"Who it helps: {idea['target_customer']}\n"
         f"Problem: {idea['problem']}\n"
         f"Solution: {idea['solution']}\n"
@@ -956,6 +1007,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
             "blocks": [
                 ("వ్యాపారం పేరు", business),
                 ("కొత్త ఆలోచన ఏమిటి?", idea["innovation_mechanism"]),
+                ("ఏడాది పొడవునా పని ఉందా?", idea["seasonality"]),
                 ("ఎంత డబ్బుతో మొదలు?", budget),
                 ("గుర్తుంచుకోండి", "ముందు చిన్నగా పరీక్షించండి. కస్టమర్లు నచ్చితేనే పెద్దగా ప్రారంభించండి."),
             ],
@@ -1124,7 +1176,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "business_name", "innovation_mechanism", "what_existing_options_miss", "repeat_customer_reason",
         "target_customer", "problem", "solution", "how_customer_uses_it",
         "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check",
-        "why_different", "estimated_startup_budget", "cost_breakdown", "revenue_model",
+        "seasonality", "why_different", "estimated_startup_budget", "cost_breakdown", "revenue_model",
         "sample_monthly_calculation", "first_30_days", "customer_getting_plan",
         "risks", "test_before_spending",
     )
