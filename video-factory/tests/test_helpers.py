@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, licence_ok, slug, stamp,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp,
 )
 
 
@@ -84,6 +84,15 @@ class FreePipelineTests(unittest.TestCase):
         self.assertGreaterEqual(len(text.split()), MIN_NARRATION_WORDS)
         self.assertLessEqual(len(text.split()), MAX_NARRATION_WORDS)
         self.assertIn("పరికరాలు", text)
+
+
+    def test_telugu_script_and_simple_vocabulary(self):
+        self.assertFalse(has_foreign_indic_script("అకస్మాత్తుగా సమస్య వచ్చింది."))
+        self.assertTrue(has_foreign_indic_script("अचानक समस्या आई।"))
+        self.assertEqual(
+            simple_telugu("AMC subscription"),
+            "ఏడాది సేవా ఒప్పందం నెలవారీ సభ్యత్వం",
+        )
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
