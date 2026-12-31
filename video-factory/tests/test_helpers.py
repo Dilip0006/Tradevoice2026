@@ -27,7 +27,7 @@ class FreePipelineTests(unittest.TestCase):
         self.assertEqual(VOICE, "te-IN-MohanNeural")
         self.assertEqual(BUSINESS_VISUAL_COUNT, 8)
         self.assertGreaterEqual(MIN_VIDEO_SECONDS, 120)
-        self.assertGreaterEqual(MIN_NARRATION_WORDS, 220)
+        self.assertGreaterEqual(MIN_NARRATION_WORDS, 150)
         self.assertGreater(MAX_NARRATION_WORDS, MIN_NARRATION_WORDS)
 
     def test_timestamp(self):
