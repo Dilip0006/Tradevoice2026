@@ -14,6 +14,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
+from PIL import Image, ImageDraw, ImageFont
+
 import edge_tts
 import requests
 from dotenv import load_dotenv
@@ -34,6 +36,8 @@ MIN_VIDEO_SECONDS = 150.0
 MIN_NARRATION_WORDS = 160
 MAX_NARRATION_WORDS = 260
 BUSINESS_VISUAL_COUNT = 8
+VIDEO_WIDTH = 720
+VIDEO_HEIGHT = 1280
 TRUSTED = ("nasa.gov", "noaa.gov", "usgs.gov", "si.edu", "nps.gov", "britannica.com", "nationalgeographic.com", "worldwildlife.org", "science.org", "edu", "gov", "int")
 
 # Curated official source pages and facts used to constrain AI-generated scripts.
@@ -571,18 +575,210 @@ def publish(video: Path, idea: dict, credits: list[dict]) -> list[str]:
     return results
 
 
+def _font(size: int, bold: bool = False):
+    candidates = (
+        ["/usr/share/fonts/truetype/noto/NotoSansTelugu-Bold.ttf",
+         "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf"]
+        if bold else
+        ["/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+         "/usr/share/fonts/truetype/noto/NotoSansTelugu-Bold.ttf"]
+    )
+    for candidate in candidates:
+        if Path(candidate).exists():
+            return ImageFont.truetype(candidate, size=size, layout_engine=ImageFont.Layout.RAQM)
+    raise RuntimeError("Noto Sans Telugu font not found on the video runner.")
+
+
+def _wrap_text(draw, text: str, font, max_width: int) -> list[str]:
+    words = str(text).split()
+    if not words:
+        return [""]
+    lines, current = [], words[0]
+    for word in words[1:]:
+        trial = current + " " + word
+        if draw.textlength(trial, font=font) <= max_width:
+            current = trial
+        else:
+            lines.append(current)
+            current = word
+    lines.append(current)
+    return lines
+
+
+def _draw_wrapped(draw, text: str, x: int, y: int, max_width: int,
+                  font_size: int = 27, fill=(35, 45, 65), max_height: int = 290,
+                  bold: bool = False) -> int:
+    size = font_size
+    while size >= 18:
+        font = _font(size, bold=bold)
+        lines = _wrap_text(draw, text, font, max_width)
+        line_height = size + 15
+        if len(lines) * line_height <= max_height:
+            break
+        size -= 2
+    else:
+        font = _font(18, bold=bold)
+        lines = _wrap_text(draw, text, font, max_width)
+        line_height = 33
+
+    for line in lines:
+        draw.text((x, y), line, font=font, fill=fill, stroke_width=0)
+        y += line_height
+    return y
+
+
+def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
+    """Create original, business-specific infographic scenes; no unrelated stock photos."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    title = str(idea["title"])
+    business = str(idea["business_name"])
+    budget = str(idea["estimated_startup_budget"])
+
+    scenes = [
+        {
+            "heading": "ఈ రోజు బిజినెస్ ఐడియా",
+            "blocks": [
+                ("వ్యాపారం పేరు", business),
+                ("ఎంత డబ్బుతో మొదలు?", budget),
+                ("గుర్తుంచుకోండి", "ముందు చిన్నగా పరీక్షించండి. కస్టమర్లు నచ్చితేనే పెద్దగా ప్రారంభించండి."),
+            ],
+        },
+        {
+            "heading": "ఎవరికి ఇది ఉపయోగపడుతుంది?",
+            "blocks": [
+                ("మన కస్టమర్లు", idea["target_customer"]),
+                ("వారి సమస్య", idea["problem"]),
+            ],
+        },
+        {
+            "heading": "మన పరిష్కారం ఏమిటి?",
+            "blocks": [
+                ("మన ఐడియా", idea["solution"]),
+                ("ఇది ఎందుకు ప్రత్యేకం?", idea["why_different"]),
+            ],
+        },
+        {
+            "heading": "ప్రారంభ ఖర్చు ఎంత?",
+            "blocks": [
+                ("మొత్తం అంచనా", budget),
+                *[("ఖర్చు", item) for item in idea["cost_breakdown"]],
+            ],
+        },
+        {
+            "heading": "డబ్బు ఎలా వస్తుంది?",
+            "blocks": [
+                ("ఎలా అమ్మాలి?", idea["revenue_model"]),
+                ("ఒక నెల ఉదాహరణ", idea["sample_monthly_calculation"]),
+            ],
+        },
+        {
+            "heading": "మొదటి 5 కస్టమర్లు",
+            "blocks": [
+                ("ఎక్కడ వెతకాలి?", idea["customer_getting_plan"]),
+                ("చిన్న చిట్కా", "ముందుగా నమూనా చూపించండి. నచ్చితే ఆర్డర్ తీసుకోండి."),
+            ],
+        },
+        {
+            "heading": "మొదటి 30 రోజులు",
+            "blocks": [
+                (f"వారం {i + 1}", item)
+                for i, item in enumerate(idea["first_30_days"])
+            ],
+        },
+        {
+            "heading": "ముందు పరీక్షించండి",
+            "blocks": [
+                ("పెట్టుబడి పెట్టే ముందు", idea["test_before_spending"]),
+                *[("జాగ్రత్త", item) for item in idea["risks"]],
+                ("ముఖ్య గమనిక", "ఖర్చులు, అమ్మకాలు ప్రాంతాన్ని బట్టి మారుతాయి. లాభం గ్యారెంటీ కాదు."),
+            ],
+        },
+    ]
+
+    paths = []
+    for index, scene in enumerate(scenes, 1):
+        image = Image.new("RGB", (VIDEO_WIDTH, VIDEO_HEIGHT), (10, 18, 38))
+        pixels = image.load()
+        for y in range(VIDEO_HEIGHT):
+            t = y / max(1, VIDEO_HEIGHT - 1)
+            color = (
+                int(10 + 13 * t),
+                int(20 + 20 * t),
+                int(42 + 34 * t),
+            )
+            for x in range(VIDEO_WIDTH):
+                pixels[x, y] = color
+
+        draw = ImageDraw.Draw(image)
+        # Soft decorative circles and the top accent line.
+        draw.ellipse((520, -115, 845, 210), fill=(24, 58, 90))
+        draw.ellipse((-145, 980, 160, 1285), fill=(20, 48, 77))
+        draw.rounded_rectangle((42, 48, 678, 56), radius=4, fill=(64, 204, 175))
+        small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
+        english = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 23)
+        draw.text((48, 83), "INDIA BUSINESS IDEA", font=english, fill=(125, 228, 205))
+        draw.text((592, 86), f"{index:02}/08", font=small, fill=(205, 220, 239))
+
+        heading_font = _font(43, bold=True)
+        heading_lines = _wrap_text(draw, scene["heading"], heading_font, 620)
+        hy = 145
+        for line in heading_lines[:2]:
+            draw.text((48, hy), line, font=heading_font, fill=(255, 255, 255))
+            hy += 58
+
+        # Main information card leaves the bottom caption-safe region clear.
+        card_top, card_bottom = 285, 1030
+        draw.rounded_rectangle(
+            (32, card_top, 688, card_bottom),
+            radius=30,
+            fill=(245, 248, 252),
+            outline=(185, 215, 228),
+            width=2,
+        )
+        y = card_top + 28
+        content_height = card_bottom - card_top - 48
+        block_count = len(scene["blocks"])
+        per_block = max(130, content_height // block_count)
+
+        for block_index, (label, body) in enumerate(scene["blocks"]):
+            remaining_blocks = block_count - block_index
+            remaining_space = card_bottom - 28 - y
+            block_height = max(105, min(per_block, remaining_space // max(1, remaining_blocks)))
+            draw.rounded_rectangle((55, y + 4, 66, y + 35), radius=5, fill=(26, 151, 133))
+            label_font = _font(25, bold=True)
+            draw.text((84, y), str(label), font=label_font, fill=(22, 105, 105))
+            y += 42
+            body = str(body)
+            y = _draw_wrapped(
+                draw, body, 84, y, 550,
+                font_size=26, fill=(32, 43, 61),
+                max_height=max(62, block_height - 48), bold=False,
+            )
+            y += 16
+            if block_index < block_count - 1:
+                draw.line((78, min(y, card_bottom - 20), 642, min(y, card_bottom - 20)),
+                          fill=(220, 229, 237), width=2)
+                y += 15
+
+        footer_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16)
+        draw.text((48, 1070), "Simple Telugu • Realistic steps • Start small", font=footer_font,
+                  fill=(178, 199, 221))
+        draw.rounded_rectangle((48, 1112, 672, 1118), radius=3, fill=(64, 204, 175))
+        path = output_dir / f"business-scene-{index:02}.jpg"
+        image.save(path, quality=94, optimize=True)
+        paths.append(path)
+
+    return paths
+
+
 def make_video(history: list[str]) -> tuple[str, dict]:
     idea = make_idea(history)
     date = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     path = OUTPUT / date / f"{date}-{slug(idea['topic'])}-{int(time.time())}.mp4"
     with tempfile.TemporaryDirectory(prefix="telugu-business-assets-") as tmp:
         tmpdir = Path(tmp)
-        images, credits = [], []
-        for i, keyword in enumerate(idea["visual_keywords"], 1):
-            image = tmpdir / f"visual-{i}.jpg"
-            log.info("Finding open-licensed visual %s/8: %s", i, keyword)
-            credits.append(find_commons_image(keyword, image, i))
-            images.append(image)
+        images = create_business_slides(idea, tmpdir)
+        credits = []
         voice = tmpdir / "telugu-voice.mp3"
         asyncio.run(make_voice(idea["narration"], voice))
         render(images, voice, idea["narration"], path, idea["title"])
@@ -604,6 +800,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "visual_credits": credits,
         "video_duration_seconds": round(duration(path), 1),
         "video_resolution": "720x1280",
+        "visual_style": "original Telugu business infographic slides",
         "voice": VOICE,
         "video_file": str(path.relative_to(ROOT)),
         "publication": publication,
