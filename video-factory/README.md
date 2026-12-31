@@ -1,29 +1,30 @@
 # Telugu AI Video Factory — Free-first edition
 
-This is the free-first version of the Telugu facts video generator.
+This is the free-first version of the India-first small-business idea video generator. Each run explains one practical business idea in simple spoken Telugu.
 
 ## What changes to keep it free
 
-- Gemini API Free Tier: Telugu scripts, titles and descriptions. Use a Google AI Studio key on the Free Tier. Do not link billing. The free quota is limited and may differ by account/model.
-- Edge TTS: online Telugu neural voice through the community Python package edge-tts. It needs no API key, but it is not a guaranteed unlimited production API; service availability and terms can change.
-- Wikimedia Commons: finds images and accepts only public-domain, CC0, CC BY and CC BY-SA licences. Each image's author, licence and file-page URL are retained for attribution.
-- FFmpeg: applies slow zoom/pan animation, Telugu subtitles and voice, then creates a vertical MP4.
+- Gemini API Free Tier: generates one differentiated Indian small-business idea, an English title, a simple Telugu narration and a practical plan with startup costs, pricing, sample calculations, first customers, a 30-day start plan and risks. Estimates are examples, not guaranteed earnings.
+- Edge TTS: Telugu (India) male Mohan neural voice (`te-IN-MohanNeural`) with a slightly slower, conversational delivery. It needs no API key, but it is not a guaranteed unlimited production API; service availability and terms can change.
+- Wikimedia Commons: finds eight open-licensed business visuals and records each image's author, licence and file-page URL for attribution.
+- FFmpeg: creates an approximately 2–3 minute vertical 720×1280 MP4, with slow zoom/pan, an English opening title, Telugu subtitles and male Telugu narration.
 - GitHub Actions: scheduled runs use standard runners in this public repository, which GitHub currently lists as free.
 
 **Important trade-off:** a fully AI-generated moving-scene service is not dependably free for three videos every day. This free-first version uses open-licensed photographs animated with camera motion instead of text-to-video AI scenes. It removes the paid fal.ai and Sarvam API dependencies.
 
 ## Output
 
-Three daily runs at 9:15 AM, 2:15 PM and 7:15 PM Asia/Kolkata. Each run generates one Telugu short video, then uploads the MP4 and metadata as a GitHub Actions artifact.
+Three daily runs at 9:15 AM, 2:15 PM and 7:15 PM Asia/Kolkata. Each run generates one practical India-first business explainer, then uploads the MP4 and detailed business-plan metadata as a GitHub Actions artifact.
 
 Each video contains:
-1. An AI-generated Telugu fact script and title.
-2. Three open-licensed documentary images.
-3. Telugu AI narration.
-4. Animated zoom/pan, Telugu subtitles, source links and image credits.
-5. A 9:16 vertical MP4.
+1. An English title shown at the beginning and stored in the metadata.
+2. One new small-business idea suitable for testing in India.
+3. A 240–300 word, easy Telugu explanation aimed at a 5th-standard reading level.
+4. A startup-budget estimate, cost breakdown, sample earning calculation, first-customer plan, first-30-days checklist, risks and a low-cost demand test.
+5. Eight open-licensed visuals, slow camera movement and Telugu subtitles.
+6. A male Telugu neural voice and a 9:16 vertical MP4.
 
-The source checker verifies trusted domains and link availability; it does not fully fact-check whether the cited page proves the generated claim. Review before posting.
+Official references (Udyam, ONDC, FSSAI, GeM and the Warangal food-processing incubation centre) are included only for the specific background they support. Business costs and earnings are illustrative estimates, not verified market averages or promises. Check local prices, demand and any legal requirements before investing.
 
 ## 1. Get a free Gemini key
 
