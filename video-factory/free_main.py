@@ -192,6 +192,32 @@ def gemini(prompt: str) -> dict:
     raise RuntimeError(f"Gemini request failed: {last_error}")
 
 
+def has_foreign_indic_script(value: str) -> bool:
+    """Return True for Devanagari/Tamil/Kannada/Malayalam glyphs in Telugu copy."""
+    return bool(re.search(r"[\u0900-\u097F\u0B80-\u0BFF\u0C80-\u0CFF\u0D00-\u0D7F]", str(value or "")))
+
+
+def simple_telugu(value: str) -> str:
+    text_value = str(value or "")
+    replacements = (
+        (r"(?i)\bpreventive maintenance\b", "ముందస్తు తనిఖీ చేసి శుభ్రం చేయడం"),
+        (r"(?i)\bmaintenance\b", "నిర్వహణ మరియు చిన్న మరమ్మత్తులు"),
+        (r"(?i)\bsubscription\b", "నెలవారీ సభ్యత్వం"),
+        (r"(?i)\bAMC\b", "ఏడాది సేవా ఒప్పందం"),
+        ("సబ్‌స్క్రిప్షన్", "నెలవారీ సభ్యత్వం"),
+        ("సబ్స్క్రిప్షన్", "నెలవారీ సభ్యత్వం"),
+        ("మెయింటెనెన్స్", "నిర్వహణ"),
+        ("ప్రివెంటివ్ మెయింటెనెన్స్", "ముందస్తు తనిఖీ మరియు శుభ్రపరచడం"),
+        ("రెన్యూవల్", "మళ్లీ కొనసాగించడం"),
+        ("ఫీడ్‌బ్యాక్", "అభిప్రాయం"),
+        ("డోర్‌స్టెప్", "ఇంటి వద్దకే"),
+        ("సర్వీసింగ్", "తనిఖీ మరియు చిన్న మరమ్మత్తులు"),
+    )
+    for old, new in replacements:
+        text_value = re.sub(old, new, text_value)
+    return text_value
+
+
 def compose_narration(idea: dict) -> str:
     """Turn the structured business plan into a complete, simple Telugu spoken script."""
     cost_items = idea["cost_breakdown"][:5]
@@ -301,7 +327,7 @@ first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
 test_before_spending (simple Telugu; a low-cost way to check demand before investing),
-narration (a short, friendly Telugu opening hook of about 40–80 words; the Python program expands the structured business details into the complete spoken explanation),
+narration (a short, friendly Telugu opening hook of about 40–80 words; the Python program expands the structured business details into the complete spoken explanation; use only Telugu script for Telugu words, never Hindi/Devanagari/Tamil/Kannada/Malayalam letters; avoid jargon like AMC, preventive maintenance and subscription unless explained in very simple Telugu),
 description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
 visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
@@ -329,6 +355,24 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                 raise ValueError(f"Composed narration must be 180-480 words; got {len(idea['narration'].split())}")
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
+            telugu_fields = (
+                "innovation_mechanism", "what_existing_options_miss", "repeat_customer_reason",
+                "target_customer", "problem", "solution", "why_different",
+                "estimated_startup_budget", "revenue_model", "sample_monthly_calculation",
+                "test_before_spending", "description", "narration",
+            )
+            for key in telugu_fields:
+                if has_foreign_indic_script(idea.get(key, "")):
+                    raise ValueError(f"{key} contains a non-Telugu Indic script; regenerate in simple Telugu.")
+            for key in ("cost_breakdown", "first_30_days", "risks"):
+                for item in idea.get(key, []):
+                    if has_foreign_indic_script(item):
+                        raise ValueError(f"{key} contains a non-Telugu Indic script; regenerate in simple Telugu.")
+            simple_fields = telugu_fields
+            for key in simple_fields:
+                idea[key] = simple_telugu(idea[key])
+            for key in ("cost_breakdown", "first_30_days", "risks"):
+                idea[key] = [simple_telugu(item) for item in idea[key]]
             source_ids = idea.get("source_ids")
             if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 2:
                 raise ValueError("Choose one or two official source IDs")
