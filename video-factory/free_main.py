@@ -320,7 +320,7 @@ def compose_narration(idea: dict) -> str:
         f"వాళ్లు మళ్లీ ఎందుకు వస్తారంటే, {idea['repeat_customer_reason']}",
         f"ఏవి తిరిగి తీసుకోవాలి, ఏవి వాడి అయిపోతాయి అంటే, {idea['reusable_vs_consumable']}",
         f"ధర ఎలా పెట్టాలి, డబ్బు ఎప్పుడు తీసుకోవాలి అంటే, {idea['pricing_and_payment']}",
-        f"మనకు பணம் ఎలా వస్తుందంటే, {idea['revenue_model']}",
+        f"మనకు డబ్బు ఎలా వస్తుందంటే, {idea['revenue_model']}",
         f"ఈ వ్యాపారానికి మొదట అవసరమైన ఖర్చు సుమారు {idea['estimated_startup_budget']}.",
         "ఈ ఖర్చు ఏ దేనికి అనేది చూద్దాం. " + " ".join(cost_items),
         "ఇప్పుడు ఒక నెల లెక్క చూద్దాం. " + calculation,
@@ -367,11 +367,17 @@ Explain exactly why the target customer would pay and why they might come back n
 The difference from existing options must be a real process or business-model improvement, not merely
 "better quality", "low price", "good service" or attractive packaging.
 When describing the competition gap, never claim that no similar service exists anywhere or that
-nobody in India is doing it. Do not invent competitor research. Describe only the possible gap in the
-usual way customers are served, and tell viewers to check nearby competitors before investing.
-Do not assume every viewer has a laptop, English skills or large capital.
+nobody in India is doing it. Do not invent competitor research. Include a practical check of three nearby alternatives.
+Do not assume every buyer has a laptop, English skills or large capital.
+Make the idea work with ordinary Indian town logistics: phone, WhatsApp or in-person orders,
+cash or UPI, and simple local delivery or collection.
 Use rupees. Give cautious, illustrative estimates, not guaranteed income or profit.
-Show a tiny pilot that can be tested with customers before spending much money.
+Show a tiny paid pilot that can be tested with customers before spending much money.
+Use short spoken Telugu sentences that a 5th-standard student can follow. Explain the customer journey.
+Clearly separate reusable or returnable items from things that get used up or replaced.
+Give a clear price, payment timing, deposit and return rule where relevant.
+Show a cost list with quantity × unit price = subtotal; keep startup costs separate from monthly costs.
+The Python program calculates the monthly example from numeric inputs; do not invent free-text arithmetic.
 If food is involved, remind viewers to check FSSAI requirements before selling.
 If registration is mentioned, describe only what the official source actually says.
 Never promise loans, subsidies, government approval, ONDC orders or assured earnings.
@@ -382,7 +388,7 @@ Official background references (choose 1 or 2 relevant IDs; they do not prove ma
 {source_options}
 
 Return valid JSON with these exact keys:
-source_ids (array with 1 or 2 IDs from the list above),
+source_ids (array with 0, 1 or 2 relevant IDs from the list above),
 topic (short unique English label),
 title (an attractive English video title, 6 to 12 words, ASCII English only),
 business_name (short English name for this idea),
@@ -392,11 +398,18 @@ repeat_customer_reason (simple Telugu; explain why a customer may pay again),
 target_customer (simple Telugu),
 problem (simple Telugu, with an everyday example),
 solution (simple Telugu),
+how_customer_uses_it (simple Telugu, 2–4 short sentences explaining how one buyer uses and pays),
+reusable_vs_consumable (simple Telugu; clearly say what is returned/reused and what is used up/replaced),
+pricing_and_payment (simple Telugu; exact example price, payment timing and deposit/return rules),
+nearby_competitor_check (simple Telugu; how to check 3 local alternatives),
 why_different (simple Telugu; explain the clever new combination),
 estimated_startup_budget (a realistic rupee range, clearly called an estimate),
-cost_breakdown (array of 3 to 5 short Telugu items with rupee estimates),
+cost_breakdown (array of 3 to 5 Telugu items; each shows quantity × unit price = subtotal),
+monthly_transactions (integer),
+price_per_transaction_inr (integer),
+direct_cost_per_transaction_inr (integer),
+monthly_fixed_cost_inr (integer),
 revenue_model (simple Telugu; exactly how the business gets paid),
-sample_monthly_calculation (one simple example with arithmetic, sales and direct costs; label it an example, not a promise),
 first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
@@ -416,24 +429,30 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                 "topic", "title", "business_name", "innovation_mechanism", "what_existing_options_miss",
                 "repeat_customer_reason", "target_customer", "problem", "solution",
                 "why_different", "estimated_startup_budget", "revenue_model",
-                "sample_monthly_calculation", "customer_getting_plan",
-                "test_before_spending", "narration", "description",
+                "customer_getting_plan", "test_before_spending", "narration", "description",
+                "how_customer_uses_it", "reusable_vs_consumable", "pricing_and_payment",
+                "nearby_competitor_check",
             )
             for key in required_text:
                 if not isinstance(idea.get(key), str) or not idea[key].strip():
                     raise ValueError(f"Missing {key}")
             if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
                 raise ValueError("Video title must be a clear English title")
+            idea["sample_monthly_calculation"] = build_monthly_calculation(idea)
             idea["narration"] = compose_narration(idea)
             if not MIN_NARRATION_WORDS <= len(idea["narration"].split()) <= MAX_NARRATION_WORDS:
-                raise ValueError(f"Composed narration must be 180-480 words; got {len(idea['narration'].split())}")
+                raise ValueError(
+                    f"Composed narration must be {MIN_NARRATION_WORDS}-{MAX_NARRATION_WORDS} words; "
+                    f"got {len(idea['narration'].split())}"
+                )
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
             telugu_fields = (
                 "innovation_mechanism", "what_existing_options_miss", "repeat_customer_reason",
-                "target_customer", "problem", "solution", "why_different",
-                "estimated_startup_budget", "revenue_model", "sample_monthly_calculation",
-                "test_before_spending", "description", "narration",
+                "target_customer", "problem", "solution", "how_customer_uses_it",
+                "reusable_vs_consumable", "pricing_and_payment", "nearby_competitor_check",
+                "why_different", "estimated_startup_budget", "revenue_model",
+                "sample_monthly_calculation", "test_before_spending", "description", "narration",
             )
             for key in telugu_fields:
                 if has_foreign_indic_script(idea.get(key, "")):
@@ -448,10 +467,19 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             for key in ("cost_breakdown", "first_30_days", "risks"):
                 idea[key] = [simple_telugu(item) for item in idea[key]]
             source_ids = idea.get("source_ids")
-            if not isinstance(source_ids, list) or not 1 <= len(source_ids) <= 2:
-                raise ValueError("Choose one or two official source IDs")
+            if not isinstance(source_ids, list) or len(source_ids) > 2:
+                raise ValueError("Choose zero to two official source IDs")
             if any(x not in SOURCE_CATALOG for x in source_ids):
                 raise ValueError("Unknown official source ID")
+            business_context = " ".join(
+                str(idea.get(key, "")) for key in ("title", "business_name", "problem", "solution", "description")
+            ).lower()
+            food_related = bool(re.search(
+                r"food|kitchen|meal|tiffin|snack|pickle|spice|ఆహార|వంట|టిఫిన్|తినుబండార|పచ్చడి",
+                business_context,
+            ))
+            if not food_related:
+                source_ids = [source_id for source_id in source_ids if source_id != "fssai"]
             for key, minimum in (("cost_breakdown", 3), ("first_30_days", 4), ("risks", 2), ("visual_keywords", 8)):
                 if not isinstance(idea.get(key), list) or len(idea[key]) < minimum:
                     raise ValueError(f"{key} must contain at least {minimum} items")
