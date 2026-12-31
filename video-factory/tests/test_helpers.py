@@ -5,7 +5,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from free_main import (
     BUSINESS_VISUAL_COUNT, MAX_NARRATION_WORDS, MIN_NARRATION_WORDS,
-    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, compose_narration, create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp, _body_font, _font_for_word, _wrap_mixed_text,
+    MIN_VIDEO_SECONDS, SOURCE_CATALOG, VOICE, build_monthly_calculation, compose_narration,
+    create_business_slides, has_foreign_indic_script, licence_ok, simple_telugu, slug, stamp,
+    _body_font, _font_for_word, _wrap_mixed_text,
 )
 
 
@@ -26,8 +28,8 @@ class FreePipelineTests(unittest.TestCase):
     def test_video_configuration(self):
         self.assertEqual(VOICE, "te-IN-MohanNeural")
         self.assertEqual(BUSINESS_VISUAL_COUNT, 8)
-        self.assertGreaterEqual(MIN_VIDEO_SECONDS, 120)
-        self.assertGreaterEqual(MIN_NARRATION_WORDS, 150)
+        self.assertGreaterEqual(MIN_VIDEO_SECONDS, 180)
+        self.assertGreaterEqual(MIN_NARRATION_WORDS, 250)
         self.assertGreater(MAX_NARRATION_WORDS, MIN_NARRATION_WORDS)
 
 
@@ -45,6 +47,10 @@ class FreePipelineTests(unittest.TestCase):
             "target_customer": "చిన్న పట్టణాల్లో ఉన్న కుటుంబాలు.",
             "problem": "వారికి సమయం తక్కువగా ఉంటుంది.",
             "solution": "వారి సమస్యను సులభంగా పరిష్కరించే సేవ.",
+            "how_customer_uses_it": "వారు ఫోన్ చేసి సమయం చెబుతారు. మనం వస్తువును ఇంటికి అందిస్తాం.",
+            "reusable_vs_consumable": "పెట్టె తిరిగి వస్తుంది. వాడిపోయిన పెన్ను మాత్రం మళ్లీ ఇవ్వాలి.",
+            "pricing_and_payment": "ఒక్కసారి వాడటానికి రూ. 100. ఇచ్చేటప్పుడు చెల్లించాలి.",
+            "nearby_competitor_check": "దగ్గరలోని మూడు దుకాణాల్లో ధరలు, సమయం అడిగి పోల్చాలి.",
             "why_different": "సేవను ఇంటి దగ్గరే అందించడం.",
             "cost_breakdown": ["మొదటి ఖర్చు ₹500", "రెండవ ఖర్చు ₹700", "ప్యాకింగ్ ₹300"],
             "revenue_model": "ఒక్క సేవకు ₹50 తీసుకోవడం.",
@@ -66,16 +72,24 @@ class FreePipelineTests(unittest.TestCase):
         idea = {
             "problem": "చిన్న పట్టణాల్లో కుటుంబాలకు ఇంటి పరికరాలు అప్పుడప్పుడు మాత్రమే అవసరం అవుతాయి.",
             "solution": "అవసరమైన పరికరాలను ఒక రోజు లేదా రెండు రోజులకు అద్దెకు ఇంటికే అందించడం.",
+            "how_customer_uses_it": "వారు ఫోన్ చేసి పరికరాన్ని అడుగుతారు. మనం ఇంటికి అందిస్తాం. పని అయిపోయాక తిరిగి తీసుకుంటాం.",
+            "reusable_vs_consumable": "పరికరాలు తిరిగి వస్తాయి. పాడైన చిన్న భాగాలు మార్చాలి.",
+            "pricing_and_payment": "ఒక్క రోజు అద్దె రూ. 200. ముందుగా చెల్లించాలి. పరికరం తిరిగి ఇచ్చాక హామీ డబ్బు ఇస్తాం.",
+            "nearby_competitor_check": "దగ్గరలోని మూడు అద్దె దుకాణాల్లో ధర, అందుబాటు, ఇంటికి అందిస్తారా అని అడగాలి.",
             "innovation_mechanism": "ఒకే ప్రాంతంలో ఉన్న పరికరాలను పంచుకునే అద్దె సేవ.",
             "what_existing_options_miss": "ప్రతి కుటుంబం ఖరీదైన పరికరాన్ని కొనాల్సి వస్తుంది.",
             "target_customer": "చిన్న పట్టణాల్లోని కుటుంబాలు, విద్యార్థులు.",
             "repeat_customer_reason": "ప్రతి నెల వేర్వేరు పనులకు వేర్వేరు పరికరాలు అవసరం అవుతాయి.",
-            "estimated_startup_budget": "₹2,000–₹3,000",
+            "estimated_startup_budget": "రూ. 2,000–రూ. 3,000",
+            "monthly_transactions": 30,
+            "price_per_transaction_inr": 200,
+            "direct_cost_per_transaction_inr": 50,
+            "monthly_fixed_cost_inr": 500,
             "cost_breakdown": ["పరికరాలు ₹1,000", "రవాణా ₹500", "ప్రచారం ₹300"],
             "revenue_model": "ఒక్కో పరికరాన్ని ఒక్క రోజుకు అద్దెకు ఇచ్చి డబ్బు తీసుకోవడం.",
-            "sample_monthly_calculation": "20 అద్దెలు × ₹100 = ₹2,000; ఖర్చులు తీసేస్తే మిగిలేది స్థూల ఆదాయం మాత్రమే.",
+            "sample_monthly_calculation": "",
             "first_30_days": ["మొదటి వారం అవసరాలు తెలుసుకోండి.", "రెండవ వారం మూడు పరికరాలు సిద్ధం చేయండి.", "మూడవ వారం ఐదు కుటుంబాల్లో పరీక్షించండి.", "నాలుగవ వారం స్పందన బట్టి పెంచండి."],
-            "customer_getting_plan": "మొదటి ఐదుగురు కస్టమర్లను పొరుగువారిలో, విద్యార్థుల్లో వెతికి చిన్న కరపత్రం ఇవ్వండి.",
+            "customer_getting_plan": "మొదటి ఐదుగురు కొనేవారిని పొరుగువారిలో, విద్యార్థుల్లో వెతికి చిన్న కరపత్రం ఇవ్వండి.",
             "test_before_spending": "ముందుగా ఐదుగురిని అడిగి ఏ పరికరానికి అద్దె చెల్లిస్తారో తెలుసుకోండి.",
             "risks": ["పరికరం పాడవచ్చు; డిపాజిట్ మరియు వాడుక నియమాలు పెట్టండి.", "అద్దెకు తీసుకునేవారు ఆలస్యంగా ఇవ్వవచ్చు; తిరిగి ఇచ్చే తేదీని రాయండి."],
             "narration": "ఇది మన ఊరిలో పరీక్షించగల చిన్న ఆలోచన.",
@@ -84,6 +98,8 @@ class FreePipelineTests(unittest.TestCase):
         self.assertGreaterEqual(len(text.split()), MIN_NARRATION_WORDS)
         self.assertLessEqual(len(text.split()), MAX_NARRATION_WORDS)
         self.assertIn("పరికరాలు", text)
+        self.assertIn("రూ. 6,000", text)
+        self.assertIn("రూ. 4,000", text)
 
 
     def test_telugu_script_and_simple_vocabulary(self):
@@ -111,6 +127,28 @@ class FreePipelineTests(unittest.TestCase):
         lines = _wrap_mixed_text(draw, "ప్రకృతి Dabba Seva ఇంటి వద్ద", 26, 600)
         self.assertGreaterEqual(len(lines), 1)
         self.assertIn("Dabba", " ".join(lines))
+
+    def test_monthly_calculation_is_computed_from_numbers(self):
+        idea = {
+            "monthly_transactions": 30,
+            "price_per_transaction_inr": 200,
+            "direct_cost_per_transaction_inr": 50,
+            "monthly_fixed_cost_inr": 500,
+        }
+        calculation = build_monthly_calculation(idea)
+        self.assertIn("30 × రూ. 200 = రూ. 6,000", calculation)
+        self.assertIn("రూ. 1,500", calculation)
+        self.assertIn("రూ. 4,000", calculation)
+
+    def test_unviable_monthly_example_is_rejected(self):
+        idea = {
+            "monthly_transactions": 10,
+            "price_per_transaction_inr": 100,
+            "direct_cost_per_transaction_inr": 110,
+            "monthly_fixed_cost_inr": 100,
+        }
+        with self.assertRaises(ValueError):
+            build_monthly_calculation(idea)
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
