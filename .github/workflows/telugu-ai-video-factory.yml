@@ -43,6 +43,9 @@ jobs:
       TELUGU_VOICE: te-IN-MohanNeural
       TELUGU_VOICE_RATE: "-3%"
       TELUGU_VOICE_PITCH: "-1Hz"
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+      ELEVENLABS_MODEL_ID: eleven_multilingual_v2
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
       YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'private' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
