@@ -525,15 +525,15 @@ def render(images: list[Path], voice: Path, narration: str, output: Path, title:
         ffmpeg(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(scenes)])
         sub = tmpdir / "captions.srt"
         write_srt(narration, voice_seconds, sub)
-        vf = f"subtitles={sub.as_posix()}:force_style='FontName=Noto Sans Telugu,FontSize=23,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=70'"
         output.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg([
             "ffmpeg", "-y", "-i", str(scenes), "-i", str(voice),
-            "-filter_complex", f"[0:v]{vf}[v]",
-            "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
+            # Keep infographic copy unobstructed; deliver readable captions as a sidecar SRT.
+            "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
             "-crf", "22", "-r", "30", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(output),
         ])
+        output.with_suffix(".srt").write_text(sub.read_text(encoding="utf-8"), encoding="utf-8")
 
 
 
@@ -912,6 +912,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "video_duration_seconds": round(duration(path), 1),
         "video_resolution": "720x1280",
         "visual_style": "original Telugu business infographic slides",
+        "subtitle_file": str(path.with_suffix(".srt").relative_to(ROOT)),
         "voice": VOICE,
         "video_file": str(path.relative_to(ROOT)),
         "publication": publication,
