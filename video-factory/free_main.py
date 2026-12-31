@@ -41,9 +41,24 @@ def required(name: str) -> str:
 
 
 def slug(value: str) -> str:
-    value = re.sub(r"[^\w\s-]", "", value, flags=re.UNICODE).strip().lower()
-    return re.sub(r"[\s_-]+", "-", value)[:70] or "telugu-fact"
+    import unicodedata
 
+    value = unicodedata.normalize("NFC", value).strip().lower()
+    result = []
+    separator = False
+
+    for char in value:
+        category = unicodedata.category(char)
+
+        if category[0] in ("L", "M", "N"):
+            if separator and result:
+                result.append("-")
+            result.append(char)
+            separator = False
+        else:
+            separator = True
+
+    return "".join(result).strip("-")[:70] or "telugu-fact"
 
 def clean(value: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", value or ""))).strip()
