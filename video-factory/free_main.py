@@ -266,6 +266,9 @@ The idea must be possible in an Indian town, district, village or city, with rea
 Explain exactly why the target customer would pay and why they might come back next month.
 The difference from existing options must be a real process or business-model improvement, not merely
 "better quality", "low price", "good service" or attractive packaging.
+When describing the competition gap, never claim that no similar service exists anywhere or that
+nobody in India is doing it. Do not invent competitor research. Describe only the possible gap in the
+usual way customers are served, and tell viewers to check nearby competitors before investing.
 Do not assume every viewer has a laptop, English skills or large capital.
 Use rupees. Give cautious, illustrative estimates, not guaranteed income or profit.
 Show a tiny pilot that can be tested with customers before spending much money.
@@ -284,7 +287,7 @@ topic (short unique English label),
 title (an attractive English video title, 6 to 12 words, ASCII English only),
 business_name (short English name for this idea),
 innovation_mechanism (simple Telugu; name the unusual combination/process that makes the idea different),
-what_existing_options_miss (simple Telugu; explain what current local alternatives do not solve),
+what_existing_options_miss (simple Telugu; describe a possible gap in the usual buying/service process without claiming there are no competitors),
 repeat_customer_reason (simple Telugu; explain why a customer may pay again),
 target_customer (simple Telugu),
 problem (simple Telugu, with an everyday example),
@@ -302,7 +305,7 @@ narration (a short, friendly Telugu opening hook of about 40–80 words; the Pyt
 description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
 visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
-Make all rupee calculations internally consistent. Clearly say real costs and demand vary by city and must be checked locally.
+Make all rupee calculations internally consistent. In monthly examples, show sales, direct costs and the amount left before any other overheads; do not call it guaranteed net profit. Clearly say real costs and demand vary by city and must be checked locally.
 Do not invent market-size statistics, laws, grants, official partnerships or exact government benefits.
 """
     last = None
