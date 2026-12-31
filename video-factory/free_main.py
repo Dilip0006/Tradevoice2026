@@ -178,11 +178,20 @@ def make_idea(history: list[str]) -> dict:
     prompt = f"""
 You are an imaginative but practical India-first small-business mentor and Telugu explainer.
 Create ONE fresh, useful business idea that an ordinary person in India can test on a small scale.
-Make the idea a clever combination of real local problems, convenience and simple technology or service.
-Avoid ordinary repeated ideas such as a generic tea shop, grocery shop, tiffin centre, dropshipping store,
-generic digital marketing agency or generic reselling. Do not claim the idea is the first ever in India.
-Prefer low initial investment, no large shop rent, no heavy machinery and little or no inventory.
+The idea must have a genuinely useful twist: combine at least TWO things such as a local service,
+shared-use/rental, doorstep convenience, scheduled pickup, repair/reuse, a small subscription,
+local-language help, returnable packaging, or a focused B2B service.
+Do NOT suggest a plain commodity product. Reject ordinary ideas such as generic tea/food shops,
+dry-fruit mixes, homemade laddus, pickles, snacks, candles, soaps, generic tiffin centres,
+dropshipping, generic digital marketing or generic reselling.
+If food is involved, the business model itself must be distinctly different; selling another homemade
+food item with a new brand or packet is not sufficiently original.
+Do not claim the idea is the first ever in India. Prefer low initial investment (pilot target ₹500–₹25,000),
+no large shop rent, no heavy machinery and little or no inventory.
 The idea must be possible in an Indian town, district, village or city, with realistic local customers.
+Explain exactly why the target customer would pay and why they might come back next month.
+The difference from existing options must be a real process or business-model improvement, not merely
+"better quality", "low price", "good service" or attractive packaging.
 Do not assume every viewer has a laptop, English skills or large capital.
 Use rupees. Give cautious, illustrative estimates, not guaranteed income or profit.
 Show a tiny pilot that can be tested with customers before spending much money.
@@ -200,6 +209,9 @@ source_ids (array with 1 or 2 IDs from the list above),
 topic (short unique English label),
 title (an attractive English video title, 6 to 12 words, ASCII English only),
 business_name (short English name for this idea),
+innovation_mechanism (simple Telugu; name the unusual combination/process that makes the idea different),
+what_existing_options_miss (simple Telugu; explain what current local alternatives do not solve),
+repeat_customer_reason (simple Telugu; explain why a customer may pay again),
 target_customer (simple Telugu),
 problem (simple Telugu, with an everyday example),
 solution (simple Telugu),
@@ -224,7 +236,8 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
         try:
             idea = gemini(prompt + f"\nAttempt {attempt + 1}. Return JSON only.")
             required_text = (
-                "topic", "title", "business_name", "target_customer", "problem", "solution",
+                "topic", "title", "business_name", "innovation_mechanism", "what_existing_options_miss",
+                "repeat_customer_reason", "target_customer", "problem", "solution",
                 "why_different", "estimated_startup_budget", "revenue_model",
                 "sample_monthly_calculation", "customer_getting_plan",
                 "test_before_spending", "narration", "description",
@@ -639,6 +652,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
             "heading": "ఈ రోజు బిజినెస్ ఐడియా",
             "blocks": [
                 ("వ్యాపారం పేరు", business),
+                ("కొత్త ఆలోచన ఏమిటి?", idea["innovation_mechanism"]),
                 ("ఎంత డబ్బుతో మొదలు?", budget),
                 ("గుర్తుంచుకోండి", "ముందు చిన్నగా పరీక్షించండి. కస్టమర్లు నచ్చితేనే పెద్దగా ప్రారంభించండి."),
             ],
@@ -654,6 +668,8 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
             "heading": "మన పరిష్కారం ఏమిటి?",
             "blocks": [
                 ("మన ఐడియా", idea["solution"]),
+                ("పాత పద్ధతిలో లోటు", idea["what_existing_options_miss"]),
+                ("కొత్త పద్ధతి", idea["innovation_mechanism"]),
                 ("ఇది ఎందుకు ప్రత్యేకం?", idea["why_different"]),
             ],
         },
@@ -784,7 +800,8 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         render(images, voice, idea["narration"], path, idea["title"])
     publication = publish(path, idea, caption_for(idea, credits))
     business_fields = (
-        "business_name", "target_customer", "problem", "solution", "why_different",
+        "business_name", "innovation_mechanism", "what_existing_options_miss", "repeat_customer_reason",
+        "target_customer", "problem", "solution", "why_different",
         "estimated_startup_budget", "cost_breakdown", "revenue_model",
         "sample_monthly_calculation", "first_30_days", "customer_getting_plan",
         "risks", "test_before_spending",
