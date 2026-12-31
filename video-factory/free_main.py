@@ -235,6 +235,36 @@ def simple_telugu(value: str) -> str:
         ("కిట్", "పెట్టె"),
         ("కనెక్ట్", "సంప్రదిస్తారు"),
         ("స్టాక్", "నిల్వలోని సరుకు"),
+        ("ఫోన్ పే లేదా గూగుల్ పే ద్వారా", "ఫోన్ ద్వారా డబ్బు చెల్లించి"),
+        ("సెక్యూరిటీ డిపాజిట్", "తిరిగి ఇచ్చే హామీ డబ్బు"),
+        ("సెక్యూరిటీ", "హామీ"),
+        ("రీసబుల్", "తిరిగి వాడగలిగే"),
+        ("కన్స్యూమబుల్", "వాడి అయిపోయే వస్తువు"),
+        ("డిస్కౌంట్ ధర", "తక్కువ ధర"),
+        ("డిస్కౌంట్", "తక్కువ ధర"),
+        ("ట్రయల్", "మొదటి చిన్న పరీక్ష"),
+        ("చిన్న ఆఫీసులు", "చిన్న కార్యాలయాలు"),
+        ("ఆఫీసులకు", "కార్యాలయాలకు"),
+        ("ఆఫీసులో", "కార్యాలయంలో"),
+        ("ఆఫీసుకు", "కార్యాలయానికి"),
+        ("ఆఫీసులు", "కార్యాలయాలు"),
+        ("ఆఫీస్", "కార్యాలయం"),
+        ("క్లినిక్", "వైద్యశాల"),
+        ("గార్డెనర్స్", "తోటమాలులు"),
+        ("నర్సరీలు", "మొక్కల దుకాణాలు"),
+        ("నర్సరీ", "మొక్కల దుకాణం"),
+        ("ఆన్‌లైన్", "ఇంటర్నెట్‌లో"),
+        ("లోకల్", "దగ్గరలోని"),
+        ("డిమాండ్", "అవసరం"),
+        ("లుక్", "చూపు"),
+        ("ఇండోర్", "ఇంటి లోపల పెరిగే"),
+        ("ప్లాంట్", "మొక్క"),
+        ("సబ్‌స్క్రిప్షన్", "నెలవారీ అద్దె చెల్లింపు"),
+        ("సబ్స్క్రిప్షన్", "నెలవారీ అద్దె చెల్లింపు"),
+        ("ఫోన్ పే", "ఫోన్ ద్వారా డబ్బు చెల్లింపు"),
+        ("గూగుల్ పే", "ఫోన్ ద్వారా డబ్బు చెల్లింపు"),
+        ("ప్లాన్ ఎంచుకుంటారు", "సేవను ఎంచుకుంటారు"),
+        ("ప్లాన్", "పథకం"),
         ("డిపాజిట్", "తిరిగి ఇచ్చే హామీ డబ్బు"),
         ("రీ-యూజబుల్", "మళ్లీ వాడగలిగే"),
         ("రీసైక్లింగ్", "మళ్లీ వాడటం"),
@@ -426,6 +456,11 @@ cash or UPI, and simple local delivery or collection.
 Use rupees. Give cautious, illustrative estimates, not guaranteed income or profit.
 Show a tiny paid pilot that can be tested with customers before spending much money.
 Use short spoken Telugu sentences that a 5th-standard student can follow. Explain the customer journey.
+Do not write English business words in Telugu letters (for example, avoid transliterated words like
+"రీసబుల్", "కన్స్యూమబుల్", "సెక్యూరిటీ", "డిస్కౌంట్", "ట్రయల్", "ప్లాన్", "డిమాండ్").
+Use familiar Telugu alternatives such as "తిరిగి వాడగలిగేవి", "వాడి అయిపోయేవి", "హామీ డబ్బు",
+"తక్కువ ధర", "చిన్న పరీక్ష", "ఎంపిక", and "అవసరం". Prefer "కార్యాలయం" instead of "ఆఫీస్"
+and "మొక్కల దుకాణం" instead of "నర్సరీ" where the sentence stays natural.
 Clearly separate reusable or returnable items from things that get used up or replaced.
 Give a clear price, payment timing, deposit and return rule where relevant.
 A refundable deposit is NOT sales, income or profit. Never count refundable deposits in revenue or in
