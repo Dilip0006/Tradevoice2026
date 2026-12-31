@@ -30,7 +30,7 @@ permissions:
 
 concurrency:
   group: telugu-ai-video-factory
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
