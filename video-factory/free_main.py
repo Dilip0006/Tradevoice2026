@@ -32,9 +32,9 @@ GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_M
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; educational project)"
 VOICE = os.getenv("TELUGU_VOICE", "te-IN-MohanNeural")
-MIN_VIDEO_SECONDS = 150.0
-MIN_NARRATION_WORDS = 180
-MAX_NARRATION_WORDS = 480
+MIN_VIDEO_SECONDS = 210.0
+MIN_NARRATION_WORDS = 260
+MAX_NARRATION_WORDS = 520
 BUSINESS_VISUAL_COUNT = 8
 VIDEO_WIDTH = 720
 VIDEO_HEIGHT = 1280
@@ -224,62 +224,123 @@ def simple_telugu(value: str) -> str:
         ("అడ్వాన్స్", "ముందుగానే చెల్లింపు"),
         ("పైలట్ రన్", "చిన్న పరీక్ష"),
         ("స్టెయిన్‌లెస్ స్టీల్", "స్టీల్"),
+        ("కస్టమర్లు", "కొనేవారు"),
+        ("కస్టమర్", "కొనేవారు"),
+        ("మెటీరియల్", "వస్తువులు"),
+        ("డెలివరీ", "ఇంటి వద్దకు అందించడం"),
+        ("బిజినెస్", "వ్యాపారం"),
+        ("ఐడియా", "ఆలోచన"),
+        ("రిఫిల్", "మళ్లీ నింపడం"),
+        ("రిటర్న్", "తిరిగి ఇవ్వడం"),
+        ("కిట్", "పెట్టె"),
+        ("కనెక్ట్", "సంప్రదిస్తారు"),
+        ("స్టాక్", "నిల్వలోని సరుకు"),
+        ("డిపాజిట్", "తిరిగి ఇచ్చే హామీ డబ్బు"),
     )
     for old, new in replacements:
         text_value = re.sub(old, new, text_value)
     return text_value
 
 
+def format_inr(value: int) -> str:
+    """Format rupees with Indian digit grouping."""
+    digits = str(int(value))
+    if len(digits) <= 3:
+        return digits
+    last = digits[-3:]
+    prefix = digits[:-3]
+    groups = []
+    while len(prefix) > 2:
+        groups.insert(0, prefix[-2:])
+        prefix = prefix[:-2]
+    if prefix:
+        groups.insert(0, prefix)
+    return ",".join(groups + [last])
+
+
+def build_monthly_calculation(idea: dict) -> str:
+    """Calculate a cautious monthly example from numeric inputs."""
+    fields = (
+        "monthly_transactions",
+        "price_per_transaction_inr",
+        "direct_cost_per_transaction_inr",
+        "monthly_fixed_cost_inr",
+    )
+    values = {}
+    for field in fields:
+        value = idea.get(field)
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"{field} must be an integer")
+        values[field] = value
+
+    transactions = values["monthly_transactions"]
+    price = values["price_per_transaction_inr"]
+    direct_cost = values["direct_cost_per_transaction_inr"]
+    fixed_cost = values["monthly_fixed_cost_inr"]
+    if not 1 <= transactions <= 10000:
+        raise ValueError("monthly_transactions must be between 1 and 10000")
+    if not 1 <= price <= 100000:
+        raise ValueError("price_per_transaction_inr must be between 1 and 100000")
+    if not 0 <= direct_cost < price:
+        raise ValueError("Each transaction must earn more than its direct cost")
+    if not 0 <= fixed_cost <= 1000000:
+        raise ValueError("monthly_fixed_cost_inr must be between 0 and 1000000")
+
+    revenue = transactions * price
+    variable_cost = transactions * direct_cost
+    remainder = revenue - variable_cost - fixed_cost
+    if remainder <= 0:
+        raise ValueError("The example must leave a positive amount before owner pay and taxes")
+
+    return (
+        f"ఉదాహరణకు, నెలలో {transactions} సార్లు అమ్మకం లేదా సేవ జరిగితే, "
+        f"{transactions} × రూ. {format_inr(price)} = రూ. {format_inr(revenue)} మొత్తం రాబడి. "
+        f"ప్రతి సారి నేరుగా అయ్యే ఖర్చు రూ. {format_inr(direct_cost)} అయితే, "
+        f"మొత్తం ఆ ఖర్చు రూ. {format_inr(variable_cost)}. "
+        f"నెలకు ఇతర స్థిర ఖర్చులు రూ. {format_inr(fixed_cost)}. "
+        f"ఇవన్నీ తీసేసిన తర్వాత రూ. {format_inr(remainder)} మిగులుతుంది. "
+        "ఇది యజమాని జీతం, పన్నులు, వడ్డీ మరియు మొదటి పెట్టుబడి తిరిగి పొందే ఖర్చులకు ముందున్న లెక్క మాత్రమే; పూర్తి లాభం కాదు."
+    )
+
+
 def compose_narration(idea: dict) -> str:
-    """Turn the structured business plan into a complete, simple Telugu spoken script."""
+    """Build a detailed spoken Telugu explainer using simple words and short sentences."""
     cost_items = idea["cost_breakdown"][:5]
     day_steps = idea["first_30_days"][:4]
     risks = idea["risks"][:3]
-    script_parts = [
-        "నమస్కారం స్నేహితులారా! ఈరోజు మనం మన ఊరిలోనే చిన్నగా మొదలుపెట్టగల ఒక కొత్త బిజినెస్ ఆలోచన చూద్దాం.",
+    calculation = build_monthly_calculation(idea)
+    parts = [
+        "నమస్కారం స్నేహితులారా! మన చుట్టూ ఉన్న ఒక చిన్న సమస్యను తెలివిగా ఎలా వ్యాపారంగా మార్చవచ్చో ఈరోజు చూద్దాం.",
         f"ముందుగా సమస్య ఏంటంటే, {idea['problem']}",
-        f"దీనికి మనం ఇచ్చే పరిష్కారం {idea['solution']}",
-        f"ఈ ఐడియాలో కొత్తదనం ఏమిటంటే, {idea['innovation_mechanism']}",
-        f"ఇప్పటికే ఉన్న పద్ధతుల్లో ఒక లోటు ఉంది. {idea['what_existing_options_miss']}",
-        f"ఈ సేవ లేదా వస్తువు ముఖ్యంగా వీళ్ల కోసం: {idea['target_customer']}",
+        f"ఈ సమస్యకు మన పరిష్కారం, {idea['solution']}",
+        f"ఈ వ్యాపారం ఎలా పనిచేస్తుందంటే, {idea['how_customer_uses_it']}",
+        f"ఇందులో కొత్తదనం ఏమిటంటే, {idea['innovation_mechanism']}",
+        f"ఇప్పటికే ఉన్న దుకాణాలు లేదా సేవల్లో కనిపించే లోటు, {idea['what_existing_options_miss']}",
+        f"ఈ ఆలోచన ముఖ్యంగా వీళ్లకు ఉపయోగపడుతుంది: {idea['target_customer']}",
         f"వాళ్లు మళ్లీ ఎందుకు వస్తారంటే, {idea['repeat_customer_reason']}",
-        f"దీన్ని మొదలుపెట్టడానికి అంచనా ఖర్చు {idea['estimated_startup_budget']}.",
-        "ఖర్చులను కూడా ముందే తెలుసుకుందాం. " + " ".join(cost_items),
-        f"ఇప్పుడు డబ్బు ఎలా వస్తుందో చూద్దాం. {idea['revenue_model']}",
-        f"ఒక నెలకు చిన్న ఉదాహరణ తీసుకుంటే, {idea['sample_monthly_calculation']}",
-        "ఈ లెక్కలో మిగిలిన డబ్బు పూర్తి లాభం కాదు. వస్తువులు శుభ్రం చేయడం, పాడైనవి మార్చడం, మీ పని సమయం, మొదట కొన్న సరుకుల ఖర్చు కూడా లెక్కలో పెట్టాలి.",
-        "మొదటి ముప్పై రోజుల్లో ఈ నాలుగు పనులు చేయాలి. " + " ".join(day_steps),
-        f"మొదటి ఐదుగురు కస్టమర్లను ఇలా వెతకాలి. {idea['customer_getting_plan']}",
-        f"పెద్దగా డబ్బు పెట్టే ముందు ఇలా పరీక్షించాలి. {idea['test_before_spending']}",
-        "ఇంకా కొన్ని జాగ్రత్తలు ఉన్నాయి. " + " ".join(risks),
-        "ముఖ్యంగా, మొదట చిన్న నమూనాతో ప్రారంభించండి. నిజంగా డబ్బు చెల్లించి కొనేవాళ్లు ఉన్నారో చూడండి. అమ్మకాలు బాగుంటేనే నెమ్మదిగా పెంచండి.",
-        "ఇక్కడ చెప్పిన ఖర్చులు ఒక అంచనా మాత్రమే. మన ఊరిలో ధరలు, పోటీ, కస్టమర్ల సంఖ్య వేరుగా ఉండవచ్చు. లాభం ఖచ్చితంగా వస్తుందని ఎవరూ చెప్పలేరు.",
-        "అందుకే ముందుగా మాట్లాడండి, చిన్నగా పరీక్షించండి, తర్వాతే పెట్టుబడి పెట్టండి. ఇదే తెలివైన వ్యాపార పద్ధతి.",
+        f"ఏవి తిరిగి తీసుకోవాలి, ఏవి వాడి అయిపోతాయి అంటే, {idea['reusable_vs_consumable']}",
+        f"ధర ఎలా పెట్టాలి, డబ్బు ఎప్పుడు తీసుకోవాలి అంటే, {idea['pricing_and_payment']}",
+        f"మనకు பணம் ఎలా వస్తుందంటే, {idea['revenue_model']}",
+        f"ఈ వ్యాపారానికి మొదట అవసరమైన ఖర్చు సుమారు {idea['estimated_startup_budget']}.",
+        "ఈ ఖర్చు ఏ దేనికి అనేది చూద్దాం. " + " ".join(cost_items),
+        "ఇప్పుడు ఒక నెల లెక్క చూద్దాం. " + calculation,
+        "ఈ లెక్కలో మిగిలిన డబ్బు పూర్తి లాభం కాదు. మీ పని సమయం, పాడైన వస్తువులు, మరమ్మత్తులు, పన్నులు కూడా లెక్కలో పెట్టాలి.",
+        f"మొదటి ఐదుగురు కొనేవారిని ఇలా వెతకాలి. {idea['customer_getting_plan']}",
+        f"పెట్టుబడి పెట్టే ముందు దగ్గరలోని పోటీని ఇలా చూడాలి. {idea['nearby_competitor_check']}",
+        f"ఎక్కువ డబ్బు ఖర్చు చేయకముందు ఇలా పరీక్షించండి. {idea['test_before_spending']}",
+        "మొదటి ముప్పై రోజుల్లో చేయాల్సిన పనులు ఇవి. " + " ".join(day_steps),
+        "ఈ వ్యాపారంలో వచ్చే సమస్యలు, వాటిని తగ్గించే మార్గాలు ఇవి. " + " ".join(risks),
+        "మొదట ఐదు నుంచి పది మంది కొనేవారితోనే పరీక్షించండి. వాళ్లు నిజంగా డబ్బు చెల్లిస్తేనే మరిన్ని వస్తువులు కొనండి. అవసరం లేకుండా అప్పు చేయకండి.",
+        "ఇక్కడ చెప్పిన పెట్టుబడి, ధరలు మరియు నెలవారీ లెక్కలు ఉదాహరణలు మాత్రమే. ప్రతి ఊరిలో ధరలు, పోటీ మరియు కొనేవారి సంఖ్య మారుతుంది. ఆదాయం లేదా లాభం ఖచ్చితంగా వస్తుందని హామీ లేదు.",
+        "ముందుగా మాట్లాడండి. చిన్నగా పరీక్షించండి. ఫలితం బాగుంటేనే నెమ్మదిగా పెంచండి. ఇదే తెలివైన వ్యాపార పద్ధతి.",
     ]
-    text_value = " ".join(part.strip() for part in script_parts if part and part.strip())
-    if len(text_value.split()) < MIN_NARRATION_WORDS:
-        text_value += (
-            " ఒకే సారి ఎక్కువ సరుకు కొనకండి. అవసరమైనప్పుడు మాత్రమే తయారు చేయండి లేదా సేవ ఇవ్వండి. "
-            "కస్టమర్ల అభిప్రాయం విని ధరను, విధానాన్ని మార్చుకోండి. చిన్న ప్రయత్నం మనకు పెద్ద నష్టాన్ని తప్పిస్తుంది."
+    result = " ".join(part.strip() for part in parts if part and part.strip())
+    if len(result.split()) < MIN_NARRATION_WORDS:
+        result += (
+            " ప్రతి రూపాయి ఎక్కడ ఖర్చు అవుతుందో రాసుకోండి. వచ్చిన డబ్బు, వెళ్లిన డబ్బు రెండూ వేరుగా నమోదు చేయండి. "
+            "ఒక వారం తర్వాత కొనేవారిని మళ్లీ అడిగి ఏది బాగుంది, ఏది మార్చాలి తెలుసుకోండి."
         )
-    return text_value
-
-
-    r = requests.post(
-        GEMINI_URL,
-        params={"key": required("GEMINI_API_KEY")},
-        headers={"Content-Type": "application/json"},
-        json={
-            "systemInstruction": {"parts": [{"text": "You are a careful Telugu science editor. Return valid JSON only. Never invent facts, links, numbers or citations. Avoid medical, financial, political, breaking-news and dangerous how-to topics."}]},
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 3000, "responseMimeType": "application/json"},
-        },
-        timeout=120,
-    )
-    r.raise_for_status()
-    body = r.json()
-    text = "".join(p.get("text", "") for p in body["candidates"][0]["content"]["parts"])
-    return json.loads(text)
+    return result
 
 
 def make_idea(history: list[str]) -> dict:
