@@ -3,12 +3,21 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from free_main import licence_ok, slug, stamp
+from free_main import SOURCE_CATALOG, licence_ok, slug, stamp
 
 
 class FreePipelineTests(unittest.TestCase):
     def test_telugu_slug(self):
         self.assertTrue(slug("తెలుగు అంతరిక్షం").startswith("తెలుగు"))
+
+    def test_telugu_slug_preserves_marks_and_numbers(self):
+        self.assertEqual(slug("శాస్త్రం 2026!"), "శాస్త్రం-2026")
+
+    def test_curated_sources_are_https(self):
+        self.assertGreaterEqual(len(SOURCE_CATALOG), 6)
+        for source in SOURCE_CATALOG.values():
+            self.assertTrue(source["url"].startswith("https://"))
+            self.assertTrue(source["name"])
 
     def test_timestamp(self):
         self.assertEqual(stamp(1.234), "00:00:01,234")
