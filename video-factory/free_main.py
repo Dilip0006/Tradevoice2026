@@ -153,7 +153,7 @@ def verify_sources(sources: list[dict]) -> list[dict]:
 
 def gemini(prompt: str) -> dict:
     payload = {
-        "systemInstruction": {"parts": [{"text": "You are a careful India-first Telugu small-business mentor. Return valid JSON only. Do not invent facts, sources, government benefits or guaranteed profit."}]},
+        "systemInstruction": {"parts": [{"text": "You are an India-first Telugu documentary storyteller and practical small-business mentor. Write like a warm, confident human presenter: vivid opening hook, curiosity, short spoken sentences, natural pauses, one relatable example, a surprising but truthful detail, and a satisfying explanation. Never sound like a textbook, advertisement or robotic list. Return valid JSON only. Never invent facts, sources, government benefits, market research or guaranteed profit."}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.55, "maxOutputTokens": 3000, "responseMimeType": "application/json"},
     }
@@ -408,6 +408,9 @@ def compose_narration(idea: dict) -> str:
         f"ఎక్కువ డబ్బు ఖర్చు చేయకముందు ఇలా పరీక్షించండి. {idea['test_before_spending']}",
         "మొదటి ముప్పై రోజుల్లో చేయాల్సిన పనులు ఇవి. " + " ".join(day_steps),
         "ఈ వ్యాపారంలో వచ్చే సమస్యలు, వాటిని తగ్గించే మార్గాలు ఇవి. " + " ".join(risks),
+        f"ఈ ఆలోచన వెనుక అసలు కథ ఏంటంటే, {idea['backstory']}",
+        f"ఇందులో దాగి ఉన్న లోపాలు, జాగ్రత్తలు ఇవి. {idea['loopholes']}",
+        f"ఈ వ్యాపారం విఫలమయ్యే ఒక ఉదాహరణ ఇలా ఉండొచ్చు. {idea['failure_scenario']}",
         "మొదట ఐదు నుంచి పది మంది కొనేవారితోనే పరీక్షించండి. వాళ్లు నిజంగా డబ్బు చెల్లిస్తేనే మరిన్ని వస్తువులు కొనండి. అవసరం లేకుండా అప్పు చేయకండి.",
         "ఇక్కడ చెప్పిన పెట్టుబడి, ధరలు మరియు నెలవారీ లెక్కలు ఉదాహరణలు మాత్రమే. ప్రతి ఊరిలో ధరలు, పోటీ మరియు కొనేవారి సంఖ్య మారుతుంది. ఆదాయం లేదా లాభం ఖచ్చితంగా వస్తుందని హామీ లేదు.",
         "ముందుగా మాట్లాడండి. చిన్నగా పరీక్షించండి. ఫలితం బాగుంటేనే నెమ్మదిగా పెంచండి. ఇదే తెలివైన వ్యాపార పద్ధతి.",
@@ -455,7 +458,7 @@ Make the idea work with ordinary Indian town logistics: phone, WhatsApp or in-pe
 cash or UPI, and simple local delivery or collection.
 Use rupees. Give cautious, illustrative estimates, not guaranteed income or profit.
 Show a tiny paid pilot that can be tested with customers before spending much money.
-Use short spoken Telugu sentences that a 5th-standard student can follow. Explain the customer journey.
+Use short spoken Telugu sentences that a 5th-standard student can follow. Explain the customer journey. Build a story, not a bullet-point lecture: open with a surprising question or everyday scene in the first 10 seconds; reveal the real problem and why it exists; explain the hidden mechanism and who earns money; expose practical loopholes, hidden costs, legal/compliance issues and common failure reasons; show a small real-world test before investing; end with a memorable takeaway. Include a believable failure scenario and explain exactly what would make this idea NOT work. Never claim it is guaranteed to succeed. Avoid repeating facts. Vary sentence length and use conversational transitions so the Telugu male narration feels like a human host.
 Do not write English business words in Telugu letters (for example, avoid transliterated words like
 "రీసబుల్", "కన్స్యూమబుల్", "సెక్యూరిటీ", "డిస్కౌంట్", "ట్రయల్", "ప్లాన్", "డిమాండ్").
 Use familiar Telugu alternatives such as "తిరిగి వాడగలిగేవి", "వాడి అయిపోయేవి", "హామీ డబ్బు",
@@ -504,6 +507,9 @@ revenue_model (simple Telugu; exactly how the business gets paid),
 first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
+loopholes (simple Telugu; 2–4 specific ways the model can fail, be abused or lose money, and how to detect them),
+backstory (simple Telugu; explain the real-world reason this problem exists and how the current system evolved, without inventing a named origin story),
+failure_scenario (simple Telugu; a believable example of how a beginner could lose money and what warning sign to watch),
 test_before_spending (simple Telugu; a low-cost way to check demand before investing),
 narration (a short, friendly Telugu opening hook of about 25–45 words; do not repeat the whole business plan in the hook because the Python program expands the structured details into the complete spoken explanation; use only Telugu script for Telugu words, never Hindi/Devanagari/Tamil/Kannada/Malayalam letters; avoid jargon unless explained in very simple Telugu),
 description (2 or 3 simple Telugu sentences),
@@ -520,7 +526,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                 "topic", "title", "business_name", "innovation_mechanism", "what_existing_options_miss",
                 "repeat_customer_reason", "target_customer", "problem", "solution",
                 "why_different", "estimated_startup_budget", "revenue_model",
-                "customer_getting_plan", "test_before_spending", "narration", "description",
+                "customer_getting_plan", "test_before_spending", "narration", "description", "loopholes", "backstory", "failure_scenario",
                 "how_customer_uses_it", "reusable_vs_consumable", "pricing_and_payment",
                 "nearby_competitor_check", "seasonality",
             )
@@ -690,15 +696,45 @@ def find_commons_image(query: str, path: Path, fallback_index: int = 1) -> dict:
 
 
 async def make_voice(text: str, path: Path) -> None:
-    # Mohan is the Telugu (India) male neural voice. A gentle pace and pitch
-    # adjustment keep the delivery clear without sounding rushed.
+    """Prefer ElevenLabs when configured; keep a reliable free Telugu fallback."""
+    api_key = os.getenv("ELEVENLABS_API_KEY", "").strip()
+    voice_id = os.getenv("ELEVENLABS_VOICE_ID", "").strip()
+    if api_key and voice_id:
+        url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+        try:
+            response = requests.post(
+                url,
+                params={"output_format": "mp3_44100_128"},
+                headers={"xi-api-key": api_key, "Content-Type": "application/json"},
+                json={
+                    "text": text,
+                    "model_id": os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2"),
+                    "voice_settings": {
+                        "stability": 0.42,
+                        "similarity_boost": 0.78,
+                        "style": 0.28,
+                        "use_speaker_boost": True,
+                    },
+                },
+                timeout=180,
+            )
+            response.raise_for_status()
+            if not response.content or len(response.content) < 1000:
+                raise RuntimeError("ElevenLabs returned an empty or unusually small audio file.")
+            path.write_bytes(response.content)
+            log.info("Narration generated with ElevenLabs voice %s.", voice_id)
+            return
+        except (requests.RequestException, OSError, RuntimeError) as exc:
+            log.warning("ElevenLabs unavailable; falling back to the free Telugu neural voice: %s", exc)
+
     tts = edge_tts.Communicate(
         text,
         VOICE,
-        rate=os.getenv("TELUGU_VOICE_RATE", "-8%"),
+        rate=os.getenv("TELUGU_VOICE_RATE", "-5%"),
         pitch=os.getenv("TELUGU_VOICE_PITCH", "-1Hz"),
     )
     await tts.save(str(path))
+    log.info("Narration generated with Edge TTS voice %s.", VOICE)
 
 
 
