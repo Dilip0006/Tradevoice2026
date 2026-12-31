@@ -30,6 +30,10 @@ GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_M
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 UA = "TeluguFactsVideoFactory/1.0 (https://github.com/Dilip0006/Tradevoice2026; educational project)"
 VOICE = os.getenv("TELUGU_VOICE", "te-IN-MohanNeural")
+MIN_VIDEO_SECONDS = 150.0
+MIN_NARRATION_WORDS = 240
+MAX_NARRATION_WORDS = 300
+BUSINESS_VISUAL_COUNT = 8
 TRUSTED = ("nasa.gov", "noaa.gov", "usgs.gov", "si.edu", "nps.gov", "britannica.com", "nationalgeographic.com", "worldwildlife.org", "science.org", "edu", "gov", "int")
 
 # Curated official source pages and facts used to constrain AI-generated scripts.
@@ -59,6 +63,11 @@ SOURCE_CATALOG = {
         "name": "Startup India — Government of India",
         "url": "https://www.startupindia.gov.in/",
         "facts": "Startup India provides official information for startups and entrepreneurship. Do not imply that every small shop or service business qualifies for DPIIT startup recognition or its benefits."
+    },
+    "gem": {
+        "name": "Government e-Marketplace — Seller Registration Guide",
+        "url": "https://assets-bg.gem.gov.in/resources/pdf/register-on-gem-consolidated-11-languages.pdf",
+        "facts": "The official GeM guide explains seller registration and adding products or services to a catalogue. It states seller registration is free. Do not promise a government order or guaranteed sales."
     }
 }
 
@@ -221,7 +230,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                     raise ValueError(f"Missing {key}")
             if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
                 raise ValueError("Video title must be a clear English title")
-            if not 240 <= len(idea["narration"].split()) <= 300:
+            if not MIN_NARRATION_WORDS <= len(idea["narration"].split()) <= MAX_NARRATION_WORDS:
                 raise ValueError(f"Narration must be 240-300 words; got {len(idea['narration'].split())}")
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
@@ -233,7 +242,7 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             for key, minimum in (("cost_breakdown", 3), ("first_30_days", 4), ("risks", 2), ("visual_keywords", 8)):
                 if not isinstance(idea.get(key), list) or len(idea[key]) < minimum:
                     raise ValueError(f"{key} must contain at least {minimum} items")
-            if len(idea["visual_keywords"]) != 8:
+            if len(idea["visual_keywords"]) != BUSINESS_VISUAL_COUNT:
                 raise ValueError("Need exactly 8 visual keywords")
             idea["sources"] = [
                 {"name": SOURCE_CATALOG[x]["name"], "url": SOURCE_CATALOG[x]["url"]}
@@ -379,7 +388,7 @@ def render(images: list[Path], voice: Path, narration: str, output: Path, title:
         voice_seconds = duration(voice)
         # At least 150 seconds of visual material; longer voice tracks get
         # matching longer scenes so the video cannot cut off the narration.
-        target_seconds = max(150.0, voice_seconds + 2.0)
+        target_seconds = max(MIN_VIDEO_SECONDS, voice_seconds + 2.0)
         scene_seconds = target_seconds / len(images)
         clips = []
         for idx, img in enumerate(images, 1):
