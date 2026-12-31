@@ -235,6 +235,7 @@ def compose_narration(idea: dict) -> str:
         "ఖర్చులను కూడా ముందే తెలుసుకుందాం. " + " ".join(cost_items),
         f"ఇప్పుడు డబ్బు ఎలా వస్తుందో చూద్దాం. {idea['revenue_model']}",
         f"ఒక నెలకు చిన్న ఉదాహరణ తీసుకుంటే, {idea['sample_monthly_calculation']}",
+        "ఈ లెక్కలో మిగిలిన డబ్బు పూర్తి లాభం కాదు. వస్తువులు శుభ్రం చేయడం, పాడైనవి మార్చడం, మీ పని సమయం, మొదట కొన్న సరుకుల ఖర్చు కూడా లెక్కలో పెట్టాలి.",
         "మొదటి ముప్పై రోజుల్లో ఈ నాలుగు పనులు చేయాలి. " + " ".join(day_steps),
         f"మొదటి ఐదుగురు కస్టమర్లను ఇలా వెతకాలి. {idea['customer_getting_plan']}",
         f"పెద్దగా డబ్బు పెట్టే ముందు ఇలా పరీక్షించాలి. {idea['test_before_spending']}",
@@ -603,6 +604,7 @@ def caption_for(idea: dict, credits: list[dict]) -> str:
         f"Cost breakdown:\n{costs}\n"
         f"How it earns: {idea['revenue_model']}\n"
         f"Example calculation: {idea['sample_monthly_calculation']}\n"
+        "Important: the remainder after listed costs is not final profit. Also account for cleaning, damage/replacement, owner time and recovery of initial stock cost.\n"
         f"First 30 days:\n{steps}\n"
         f"First customers: {idea['customer_getting_plan']}\n"
         f"Risks:\n{risks}\n"
@@ -727,6 +729,19 @@ def _font(size: int, bold: bool = False):
     raise RuntimeError("Noto Sans Telugu font not found on the video runner.")
 
 
+def _body_font(text: str, size: int, bold: bool = False):
+    # Use a Latin font for English business names; Telugu Noto font lacks
+    # some Latin glyphs and can otherwise display square tofu characters.
+    if str(text).isascii():
+        font_path = (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+            if bold else
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        )
+        return ImageFont.truetype(font_path, size=size)
+    return _font(size, bold=bold)
+
+
 def _wrap_text(draw, text: str, font, max_width: int) -> list[str]:
     words = str(text).split()
     if not words:
@@ -810,6 +825,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
             "blocks": [
                 ("ఎలా అమ్మాలి?", idea["revenue_model"]),
                 ("ఒక నెల ఉదాహరణ", idea["sample_monthly_calculation"]),
+                ("జాగ్రత్త", "ఇది పూర్తి లాభం కాదు. శుభ్రపరచడం, మరమ్మత్తు, పని సమయం, మొదట కొన్న సరుకుల ఖర్చు కూడా తీసేయాలి."),
             ],
         },
         {
