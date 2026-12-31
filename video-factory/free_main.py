@@ -152,6 +152,83 @@ def verify_sources(sources: list[dict]) -> list[dict]:
 
 
 def gemini(prompt: str) -> dict:
+    payload = {
+        "systemInstruction": {"parts": [{"text": "You are a careful India-first Telugu small-business mentor. Return valid JSON only. Do not invent facts, sources, government benefits or guaranteed profit."}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.55, "maxOutputTokens": 3000, "responseMimeType": "application/json"},
+    }
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = requests.post(
+                GEMINI_URL,
+                params={"key": required("GEMINI_API_KEY")},
+                headers={"Content-Type": "application/json"},
+                json=payload,
+                timeout=120,
+            )
+            response.raise_for_status()
+            body = response.json()
+            text_value = "".join(
+                part.get("text", "")
+                for part in body["candidates"][0]["content"]["parts"]
+            )
+            return json.loads(text_value)
+        except (requests.RequestException, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+            last_error = exc
+            transient = (
+                isinstance(exc, requests.RequestException)
+                and (
+                    getattr(getattr(exc, "response", None), "status_code", 0) in (408, 429, 500, 502, 503, 504)
+                    or isinstance(exc, (requests.Timeout, requests.ConnectionError))
+                )
+            )
+            if attempt < 2 and transient:
+                delay = 3 * (attempt + 1)
+                log.warning("Gemini temporary error; retry %s/3 in %ss: %s", attempt + 1, delay, exc)
+                time.sleep(delay)
+                continue
+            raise
+    raise RuntimeError(f"Gemini request failed: {last_error}")
+
+
+def compose_narration(idea: dict) -> str:
+    """Turn the structured business plan into a complete, simple Telugu spoken script."""
+    cost_items = idea["cost_breakdown"][:5]
+    day_steps = idea["first_30_days"][:4]
+    risks = idea["risks"][:3]
+    script_parts = [
+        "నమస్కారం స్నేహితులారా! ఈరోజు మనం మన ఊరిలోనే చిన్నగా మొదలుపెట్టగల ఒక కొత్త బిజినెస్ ఆలోచన చూద్దాం.",
+        f"ముందుగా సమస్య ఏంటంటే, {idea['problem']}",
+        f"దీనికి మనం ఇచ్చే పరిష్కారం {idea['solution']}",
+        f"ఈ ఐడియాలో కొత్తదనం ఏమిటంటే, {idea['innovation_mechanism']}",
+        f"ఇప్పటికే ఉన్న పద్ధతుల్లో ఒక లోటు ఉంది. {idea['what_existing_options_miss']}",
+        f"ఈ సేవ లేదా వస్తువు ముఖ్యంగా వీళ్ల కోసం: {idea['target_customer']}",
+        f"వాళ్లు మళ్లీ ఎందుకు వస్తారంటే, {idea['repeat_customer_reason']}",
+        f"దీన్ని మొదలుపెట్టడానికి అంచనా ఖర్చు {idea['estimated_startup_budget']}.",
+        "ఖర్చులను కూడా ముందే తెలుసుకుందాం. " + " ".join(cost_items),
+        f"ఇప్పుడు డబ్బు ఎలా వస్తుందో చూద్దాం. {idea['revenue_model']}",
+        f"ఒక నెలకు చిన్న ఉదాహరణ తీసుకుంటే, {idea['sample_monthly_calculation']}",
+        "మొదటి ముప్పై రోజుల్లో ఈ నాలుగు పనులు చేయాలి. " + " ".join(day_steps),
+        f"మొదటి ఐదుగురు కస్టమర్లను ఇలా వెతకాలి. {idea['customer_getting_plan']}",
+        f"పెద్దగా డబ్బు పెట్టే ముందు ఇలా పరీక్షించాలి. {idea['test_before_spending']}",
+        "ఇంకా కొన్ని జాగ్రత్తలు ఉన్నాయి. " + " ".join(risks),
+        "ముఖ్యంగా, మొదట చిన్న నమూనాతో ప్రారంభించండి. నిజంగా డబ్బు చెల్లించి కొనేవాళ్లు ఉన్నారో చూడండి. అమ్మకాలు బాగుంటేనే నెమ్మదిగా పెంచండి.",
+        "ఇక్కడ చెప్పిన ఖర్చులు ఒక అంచనా మాత్రమే. మన ఊరిలో ధరలు, పోటీ, కస్టమర్ల సంఖ్య వేరుగా ఉండవచ్చు. లాభం ఖచ్చితంగా వస్తుందని ఎవరూ చెప్పలేరు.",
+        "అందుకే ముందుగా మాట్లాడండి, చిన్నగా పరీక్షించండి, తర్వాతే పెట్టుబడి పెట్టండి. ఇదే తెలివైన వ్యాపార పద్ధతి.",
+    ]
+    text_value = " ".join(part.strip() for part in script_parts if part and part.strip())
+    words = text_value.split()
+    if len(words) > 260:
+        text_value = " ".join(words[:260]).rstrip(" ,;") + "."
+    if len(text_value.split()) < 160:
+        text_value += (
+            " ఒకే సారి ఎక్కువ సరుకు కొనకండి. అవసరమైనప్పుడు మాత్రమే తయారు చేయండి లేదా సేవ ఇవ్వండి. "
+            "కస్టమర్ల అభిప్రాయం విని ధరను, విధానాన్ని మార్చుకోండి. చిన్న ప్రయత్నం మనకు పెద్ద నష్టాన్ని తప్పిస్తుంది."
+        )
+    return text_value
+
+
     r = requests.post(
         GEMINI_URL,
         params={"key": required("GEMINI_API_KEY")},
@@ -224,7 +301,7 @@ first_30_days (array of 4 simple practical steps in Telugu),
 customer_getting_plan (simple Telugu; explain first 5 customers and how to reach them),
 risks (array of at least 2 real risks and how to reduce each),
 test_before_spending (simple Telugu; a low-cost way to check demand before investing),
-narration (a natural, friendly, spoken Telugu explanation for a 5th-standard student, 160 to 260 whitespace-separated words; explain the problem, idea, who pays, startup cost, cost items, one sample earning calculation, first steps, first customers, risks and a simple test. Use short sentences, familiar Indian examples, pauses and a conversational storyteller voice. Avoid robotic headings and avoid difficult English words; explain any necessary English word in Telugu),
+narration (a short, friendly Telugu opening hook of about 40–80 words; the Python program expands the structured business details into the complete spoken explanation),
 description (2 or 3 simple Telugu sentences),
 hashtags (array of up to 8 short hashtags),
 visual_keywords (exactly 8 short English photo-search phrases for the business, customers, tools and workflow).
@@ -247,8 +324,9 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
                     raise ValueError(f"Missing {key}")
             if not idea["title"].isascii() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &'(),:!?-]{8,89}", idea["title"]):
                 raise ValueError("Video title must be a clear English title")
+            idea["narration"] = compose_narration(idea)
             if not MIN_NARRATION_WORDS <= len(idea["narration"].split()) <= MAX_NARRATION_WORDS:
-                raise ValueError(f"Narration must be 160-260 words; got {len(idea['narration'].split())}")
+                raise ValueError(f"Composed narration must be 160-260 words; got {len(idea['narration'].split())}")
             if idea["topic"].lower() in {x.lower() for x in history[-60:]}:
                 raise ValueError("Repeated topic")
             source_ids = idea.get("source_ids")
