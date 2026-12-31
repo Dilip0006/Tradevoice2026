@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "video-factory/free_main.py"
+      - "video-factory/blender_business_visuals.py"
       - "video-factory/requirements.txt"
       - "video-factory/tests/**"
       - ".github/workflows/telugu-ai-video-factory.yml"
