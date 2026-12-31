@@ -19,7 +19,7 @@ Three daily runs at 9:15 AM, 2:15 PM and 7:15 PM Asia/Kolkata. Each run generate
 Each video contains:
 1. An English title shown at the beginning and stored in the metadata.
 2. One new small-business idea suitable for testing in India.
-3. A 240–300 word, easy Telugu explanation aimed at a 5th-standard reading level.
+3. A 160–260 word, easy Telugu explanation aimed at a 5th-standard reading level.
 4. A startup-budget estimate, cost breakdown, sample earning calculation, first-customer plan, first-30-days checklist, risks and a low-cost demand test.
 5. Eight open-licensed visuals, slow camera movement and Telugu subtitles.
 6. A male Telugu neural voice and a 9:16 vertical MP4.
