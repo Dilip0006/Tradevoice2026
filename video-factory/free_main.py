@@ -847,7 +847,9 @@ def render(images: list[Path], voice: Path, narration: str, output: Path, title:
         output.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg([
             "ffmpeg", "-y", "-i", str(repeated), "-i", str(voice),
-            "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
+            "-map", "0:v", "-map", "1:a",
+            "-vf", f"subtitles={sub.as_posix()}:force_style='FontName=Noto Sans Telugu,FontSize=18,Outline=2,Shadow=1,MarginV=110'",
+            "-c:v", "libx264", "-preset", "veryfast",
             "-crf", "22", "-r", "30", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(output),
         ])
@@ -1155,7 +1157,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "visual_credits": credits,
         "video_duration_seconds": round(duration(path), 1),
         "video_resolution": "720x1280",
-        "visual_style": "procedural Blender 3D scenes with PBR materials, Cycles reflections, volumetric lighting, depth of field and Telugu information overlays",
+        "visual_style": "eight animated procedural Blender 3D scene clips with camera/object keyframes, paced cuts, and burned-in Telugu captions",
         "subtitle_file": str(path.with_suffix(".srt").relative_to(ROOT)),
         "voice": os.getenv("ELEVENLABS_VOICE_ID") and "ElevenLabs multilingual v2" or VOICE,
         "voice_provider": "ElevenLabs" if os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_VOICE_ID") else "Edge TTS fallback",
