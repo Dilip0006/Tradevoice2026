@@ -1107,170 +1107,21 @@ def _draw_wrapped(draw, text: str, x: int, y: int, max_width: int,
 
 
 def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
-    """Create original, business-specific infographic scenes; no unrelated stock photos."""
+    """Render eight short, genuinely animated 3D story shots with Blender."""
     output_dir.mkdir(parents=True, exist_ok=True)
-    title = str(idea["title"])
-    business = str(idea["business_name"])
-    budget = str(idea["estimated_startup_budget"])
-
-    scenes = [
-        {
-            "heading": "ఈ రోజు వ్యాపార ఆలోచన",
-            "blocks": [
-                ("వ్యాపారం పేరు", business),
-                ("కొత్త ఆలోచన ఏమిటి?", idea["innovation_mechanism"]),
-                ("ఏడాది పొడవునా పని ఉందా?", idea["seasonality"]),
-                ("ఎంత డబ్బుతో మొదలు?", budget),
-                ("గుర్తుంచుకోండి", "ముందు చిన్నగా పరీక్షించండి. కస్టమర్లు నచ్చితేనే పెద్దగా ప్రారంభించండి."),
-            ],
-        },
-        {
-            "heading": "ఎవరికి ఇది ఉపయోగపడుతుంది?",
-            "blocks": [
-                ("ఎవరికి ఉపయోగం?", idea["target_customer"]),
-                ("వారి సమస్య", idea["problem"]),
-                ("వారు ఎలా వాడతారు?", idea["how_customer_uses_it"]),
-            ],
-        },
-        {
-            "heading": "మన పరిష్కారం ఏమిటి?",
-            "blocks": [
-                ("మన ఐడియా", idea["solution"]),
-                ("పాత పద్ధతిలో లోటు", idea["what_existing_options_miss"]),
-                ("కొత్త పద్ధతి", idea["innovation_mechanism"]),
-                ("ఇది ఎందుకు ప్రత్యేకం?", idea["why_different"]),
-                ("తిరిగి ఇచ్చేవి / వాడి అయిపోయేవి", idea["reusable_vs_consumable"]),
-            ],
-        },
-        {
-            "heading": "ప్రారంభ ఖర్చు ఎంత?",
-            "blocks": [
-                ("మొత్తం అంచనా", budget),
-                *[("ఖర్చు", item) for item in idea["cost_breakdown"]],
-            ],
-        },
-        {
-            "heading": "డబ్బు ఎలా వస్తుంది?",
-            "blocks": [
-                ("ధర, చెల్లింపు", idea["pricing_and_payment"]),
-                ("ఎలా డబ్బు వస్తుంది?", idea["revenue_model"]),
-                ("ఒక నెల లెక్క", idea["sample_monthly_calculation"]),
-                ("జాగ్రత్త", "ఇది పూర్తి లాభం కాదు. శుభ్రపరచడం, మరమ్మత్తు, పని సమయం, మొదట కొన్న సరుకుల ఖర్చు కూడా తీసేయాలి."),
-            ],
-        },
-        {
-            "heading": "మొదటి 5 కస్టమర్లు",
-            "blocks": [
-                ("ఎక్కడ వెతకాలి?", idea["customer_getting_plan"]),
-                ("పక్క వ్యాపారాలను ఎలా చూడాలి?", idea["nearby_competitor_check"]),
-                ("చిన్న చిట్కా", "ముందుగా నమూనా చూపించండి. నచ్చితే ఆర్డర్ తీసుకోండి."),
-            ],
-        },
-        {
-            "heading": "మొదటి 30 రోజులు",
-            "blocks": [
-                (f"వారం {i + 1}", item)
-                for i, item in enumerate(idea["first_30_days"])
-            ],
-        },
-        {
-            "heading": "ముందు పరీక్షించండి",
-            "blocks": [
-                ("పెట్టుబడి పెట్టే ముందు", idea["test_before_spending"]),
-                *[("జాగ్రత్త", item) for item in idea["risks"]],
-                ("ముఖ్య గమనిక", "ఖర్చులు, అమ్మకాలు ప్రాంతాన్ని బట్టి మారుతాయి. లాభం గ్యారెంటీ కాదు."),
-            ],
-        },
-    ]
-
-    # Render real procedural 3D scenes with Blender before adding readable Telugu overlays.
     blender_script = ROOT / "blender_business_visuals.py"
-    blender_output = subprocess.run(
+    result = subprocess.run(
         ["blender", "-b", "--python", str(blender_script), "--", str(output_dir)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, timeout=2400,
     )
-    if blender_output.returncode:
-        raise RuntimeError("Blender 3D rendering failed: " + (blender_output.stderr or blender_output.stdout)[-5000:])
-
-    paths = []
-    for index, scene in enumerate(scenes, 1):
-        background_path = output_dir / f"3d-scene-{index:02}.png"
-        if not background_path.exists():
-            raise RuntimeError(f"Missing Blender render: {background_path}")
-        image = Image.open(background_path).convert("RGB").resize((VIDEO_WIDTH, VIDEO_HEIGHT), Image.Resampling.LANCZOS)
-        draw = ImageDraw.Draw(image)
-        # Darken only the top/bottom safe zones so English title and footer remain legible.
-        draw.rectangle((0, 0, VIDEO_WIDTH, 260), fill=(7, 16, 29))
-        draw.rectangle((0, 1040, VIDEO_WIDTH, VIDEO_HEIGHT), fill=(7, 16, 29))
-        draw.rounded_rectangle((42, 48, 678, 56), radius=4, fill=(64, 204, 175))
-        small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
-        english = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 23)
-        draw.text((48, 83), "INDIA BUSINESS IDEA", font=english, fill=(125, 228, 205))
-        draw.text((592, 86), f"{index:02}/08", font=small, fill=(205, 220, 239))
-
-        hy = 145
-        card_top = 285
-        if index == 1:
-            # The cover uses the actual English title in a clear, prominent line.
-            title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 29)
-            title_lines = _wrap_text(draw, title, title_font, 620)
-            for line in title_lines[:3]:
-                draw.text((48, hy), line, font=title_font, fill=(255, 255, 255))
-                hy += 40
-            hy += 8
-            heading_font = _font(38, bold=True)
-            card_top = max(365, hy + 58)
-        else:
-            heading_font = _font(43, bold=True)
-
-        heading_lines = _wrap_text(draw, scene["heading"], heading_font, 620)
-        for line in heading_lines[:2]:
-            draw.text((48, hy), line, font=heading_font, fill=(255, 255, 255))
-            hy += 58
-
-        # Main information card leaves the bottom caption-safe region clear.
-        card_bottom = 1030
-        draw.rounded_rectangle(
-            (32, card_top, 688, card_bottom),
-            radius=30,
-            fill=(245, 248, 252),
-            outline=(185, 215, 228),
-            width=2,
-        )
-        y = card_top + 28
-        content_height = card_bottom - card_top - 48
-        block_count = len(scene["blocks"])
-        per_block = max(130, content_height // block_count)
-
-        for block_index, (label, body) in enumerate(scene["blocks"]):
-            remaining_blocks = block_count - block_index
-            remaining_space = card_bottom - 28 - y
-            block_height = max(105, min(per_block, remaining_space // max(1, remaining_blocks)))
-            draw.rounded_rectangle((55, y + 4, 66, y + 35), radius=5, fill=(26, 151, 133))
-            label_font = _font(25, bold=True)
-            draw.text((84, y), str(label), font=label_font, fill=(22, 105, 105))
-            y += 42
-            body = str(body)
-            y = _draw_wrapped(
-                draw, body, 84, y, 550,
-                font_size=26, fill=(32, 43, 61),
-                max_height=max(62, block_height - 48), bold=False,
-            )
-            y += 16
-            if block_index < block_count - 1:
-                draw.line((78, min(y, card_bottom - 20), 642, min(y, card_bottom - 20)),
-                          fill=(220, 229, 237), width=2)
-                y += 15
-
-        footer_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16)
-        draw.text((48, 1070), "Simple Telugu • Realistic steps • Start small", font=footer_font,
-                  fill=(178, 199, 221))
-        draw.rounded_rectangle((48, 1112, 672, 1118), radius=3, fill=(64, 204, 175))
-        path = output_dir / f"business-scene-{index:02}.jpg"
-        image.save(path, quality=94, optimize=True)
-        paths.append(path)
-
+    if result.returncode:
+        raise RuntimeError("Blender animated rendering failed: " + (result.stderr or result.stdout)[-5000:])
+    paths = [output_dir / f"3d-scene-{index:02}.mp4" for index in range(1, 9)]
+    missing = [str(path) for path in paths if not path.exists() or path.stat().st_size < 10000]
+    if missing:
+        raise RuntimeError("Blender did not create valid animated scene clips: " + ", ".join(missing))
     return paths
+
 
 
 def make_video(history: list[str]) -> tuple[str, dict]:
