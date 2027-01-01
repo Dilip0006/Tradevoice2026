@@ -796,46 +796,62 @@ def write_srt(text: str, total: float, path: Path, title: str = "") -> None:
 
 
 def render(images: list[Path], voice: Path, narration: str, output: Path, title: str = "") -> None:
+    """Assemble short animated scene clips into a long-form Telugu video."""
     if not images:
-        raise RuntimeError("At least one visual image is required.")
+        raise RuntimeError("At least one visual scene is required.")
     with tempfile.TemporaryDirectory(prefix="telugu-business-") as tmp:
         tmpdir = Path(tmp)
         voice_seconds = duration(voice)
-        # At least 150 seconds of visual material; longer voice tracks get
-        # matching longer scenes so the video cannot cut off the narration.
         target_seconds = max(MIN_VIDEO_SECONDS, voice_seconds + 2.0)
-        scene_seconds = target_seconds / len(images)
         clips = []
-        for idx, img in enumerate(images, 1):
-            clip = tmpdir / f"scene-{idx}.mp4"
-            frames = max(1, int(scene_seconds * 30))
-            ffmpeg([
-                "ffmpeg", "-y", "-loop", "1", "-i", str(img), "-t", f"{scene_seconds:.3f}",
-                "-vf",
-                "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,"
-                f"zoompan=z='min(zoom+0.00025,1.08)':x='iw/2-(iw/zoom/2)':"
-                f"y='ih/2-(ih/zoom/2)':d={frames}:s=720x1280:fps=30,format=yuv420p",
-                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                "-r", "30", str(clip),
-            ])
+        # Each Blender scene is a short moving shot. Repeat the sequence to cover
+        # the full narration; vary the crop motion so repeated shots do not freeze.
+        scene_seconds = 5.0
+        for idx, source in enumerate(images, 1):
+            clip = tmpdir / f"scene-{idx:02}.mp4"
+            if source.suffix.lower() in (".mp4", ".mov", ".mkv"):
+                ffmpeg([
+                    "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(source),
+                    "-t", f"{scene_seconds:.3f}", "-vf",
+                    "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p",
+                    "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                    "-r", "30", str(clip),
+                ])
+            else:
+                frames = int(scene_seconds * 30)
+                direction = "1" if idx % 2 else "-1"
+                ffmpeg([
+                    "ffmpeg", "-y", "-loop", "1", "-i", str(source), "-t", f"{scene_seconds:.3f}",
+                    "-vf",
+                    "scale=900:1600:force_original_aspect_ratio=increase,crop=900:1600,"
+                    f"zoompan=z='min(zoom+0.0012,1.12)':x='iw/2-(iw/zoom/2)+{direction}*on/8':"
+                    f"y='ih/2-(ih/zoom/2)':d={frames}:s=720x1280:fps=30,format=yuv420p",
+                    "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                    "-r", "30", str(clip),
+                ])
             clips.append(clip)
-        concat = tmpdir / "concat.txt"
-        concat.write_text("".join(f"file '{x.as_posix()}'\n" for x in clips), encoding="utf-8")
-        scenes = tmpdir / "scenes.mp4"
-        ffmpeg(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(scenes)])
+
+        # Repeat the animated sequence until the narration is covered.
+        sequence = tmpdir / "sequence.txt"
+        sequence.write_text("".join(f"file '{x.as_posix()}'\\n" for x in clips), encoding="utf-8")
+        one_pass = tmpdir / "one-pass.mp4"
+        ffmpeg(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(sequence),
+                "-c", "copy", str(one_pass)])
+        repeat_count = max(1, int(target_seconds // (scene_seconds * len(clips))) + 1)
+        repeated = tmpdir / "repeated.mp4"
+        ffmpeg(["ffmpeg", "-y", "-stream_loop", str(repeat_count - 1), "-i", str(one_pass),
+                "-t", f"{target_seconds:.3f}", "-an", "-c:v", "libx264", "-preset", "veryfast",
+                "-crf", "22", "-pix_fmt", "yuv420p", str(repeated)])
         sub = tmpdir / "captions.srt"
         write_srt(narration, voice_seconds, sub)
         output.parent.mkdir(parents=True, exist_ok=True)
         ffmpeg([
-            "ffmpeg", "-y", "-i", str(scenes), "-i", str(voice),
-            # Keep infographic copy unobstructed; deliver readable captions as a sidecar SRT.
+            "ffmpeg", "-y", "-i", str(repeated), "-i", str(voice),
             "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
             "-crf", "22", "-r", "30", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(output),
         ])
         output.with_suffix(".srt").write_text(sub.read_text(encoding="utf-8"), encoding="utf-8")
-
-
 
 def caption_for(idea: dict, credits: list[dict]) -> str:
     sources = "\n".join(f"- {x['name']}: {x['url']}" for x in idea["sources"])
