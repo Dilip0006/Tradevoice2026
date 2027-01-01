@@ -1121,7 +1121,7 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
     paths = [output_dir / f"3d-scene-{index:02}.mp4" for index in range(1, 9)]
     missing = [str(path) for path in paths if not path.exists() or path.stat().st_size < 10000]
     if missing:
-        raise RuntimeError("Blender did not create valid animated scene clips: " + ", ".join(missing))
+        raise RuntimeError("Blender did not create valid animated scene clips: " + ", ".join(missing) + "\nBlender output:\n" + (result.stdout or "")[-7000:] + "\nBlender errors:\n" + (result.stderr or "")[-7000:])
     return paths
 
 
