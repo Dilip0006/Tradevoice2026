@@ -192,7 +192,7 @@ def build_scene(index):
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 75
-    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
     scene.world.color = (0.018, 0.025, 0.04)
     scene.view_settings.view_transform = "AgX"
