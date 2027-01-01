@@ -190,5 +190,56 @@ def build_scene(index):
     scene.render.filepath = os.path.join(out_dir, f"3d-scene-{index+1:02}.png")
     bpy.ops.render.render(write_still=True)
 
+def animate_and_render(index):
+    build_scene(index)
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "ShaderNodeBsdfPrincipled") and bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+    scene.render.resolution_x = 540
+    scene.render.resolution_y = 960
+    scene.render.resolution_percentage = 100
+    scene.render.fps = 24
+    scene.frame_start = 1
+    scene.frame_end = 96
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.render.ffmpeg.ffmpeg_preset = "REALTIME"
+    camera = scene.camera
+    start_location = camera.location.copy()
+    start_rotation = camera.rotation_euler.copy()
+    camera.location = start_location
+    camera.rotation_euler = start_rotation
+    camera.keyframe_insert(data_path="location", frame=1)
+    camera.keyframe_insert(data_path="rotation_euler", frame=1)
+    camera.location = (start_location.x * 0.88, start_location.y * 0.9, start_location.z * 0.96)
+    aim(camera, (0, 0.25, 1.35 + (index % 3) * 0.12))
+    camera.keyframe_insert(data_path="location", frame=96)
+    camera.keyframe_insert(data_path="rotation_euler", frame=96)
+    # Give the hero objects gentle, coordinated movement rather than a still render.
+    for obj in list(scene.objects):
+        if obj.type != "MESH" or obj.name in ("Reflective stage", "Backdrop", "Atmospheric volume"):
+            continue
+        base = obj.location.copy()
+        obj.location.z = base.z - 0.08
+        obj.keyframe_insert(data_path="location", frame=1)
+        obj.location.z = base.z + 0.10 + (index % 2) * 0.04
+        obj.keyframe_insert(data_path="location", frame=48)
+        obj.location.z = base.z - 0.02
+        obj.keyframe_insert(data_path="location", frame=96)
+        if obj.name not in ("Architectural brass upright", "Backdrop light fin"):
+            obj.rotation_euler.z += 0.08
+            obj.keyframe_insert(data_path="rotation_euler", frame=96)
+    # Smooth cinematic easing for all animated channels.
+    for obj in scene.objects:
+        animation = obj.animation_data
+        if animation and animation.action:
+            for curve in animation.action.fcurves:
+                for key in curve.keyframe_points:
+                    key.interpolation = "BEZIER"
+    scene.frame_set(1)
+    scene.render.filepath = os.path.join(out_dir, f"3d-scene-{index+1:02}.mp4")
+    bpy.ops.render.render(animation=True)
+
 for i in range(8):
-    build_scene(i)
+    animate_and_render(i)
