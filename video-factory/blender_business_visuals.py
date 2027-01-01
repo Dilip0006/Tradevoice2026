@@ -176,19 +176,16 @@ def build_scene(index):
     cam.data.dof.aperture_fstop = 5.6
     scene = bpy.context.scene
     scene.camera = cam
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 12
-    scene.cycles.use_denoising = True
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 75
-    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.file_format = "FFMPEG"
     scene.render.film_transparent = False
     scene.world.color = (0.018, 0.025, 0.04)
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.color_mode = "RGB"
-    scene.render.filepath = os.path.join(out_dir, f"3d-scene-{index+1:02}.png")
-    bpy.ops.render.render(write_still=True)
+    # Animated MP4 is rendered in animate_and_render().
 
 def animate_and_render(index):
     build_scene(index)
@@ -234,7 +231,7 @@ def animate_and_render(index):
     for obj in scene.objects:
         animation = obj.animation_data
         if animation and animation.action:
-            for curve in animation.action.fcurves:
+            for curve in getattr(animation.action, "fcurves", []):
                 for key in curve.keyframe_points:
                     key.interpolation = "BEZIER"
     scene.frame_set(1)
