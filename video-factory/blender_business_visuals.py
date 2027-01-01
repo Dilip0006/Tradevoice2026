@@ -176,7 +176,7 @@ def build_scene(index):
     cam.data.dof.aperture_fstop = 5.6
     scene = bpy.context.scene
     scene.camera = cam
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 720
     scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 75
@@ -190,7 +190,7 @@ def build_scene(index):
 def animate_and_render(index):
     build_scene(index)
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "ShaderNodeBsdfPrincipled") and bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 540
     scene.render.resolution_y = 960
     scene.render.resolution_percentage = 100
