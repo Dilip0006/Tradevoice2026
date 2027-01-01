@@ -1,6 +1,8 @@
 import bpy
 import math
 import os
+import shutil
+import subprocess
 import sys
 from mathutils import Vector
 
@@ -74,6 +76,16 @@ def add_area(name, loc, power, color, size, target=(0, 0, 1)):
     light.data.size = size
     aim(light, target)
     return light
+
+def set_engine(scene):
+    # Blender 4.2+ uses Eevee Next; older builds expose legacy Eevee.
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except (TypeError, ValueError):
+        set_engine(scene)
+    eevee_settings = getattr(scene, "eevee", None)
+    if eevee_settings is not None and hasattr(eevee_settings, "taa_render_samples"):
+        eevee_settings.taa_render_samples = 8
 
 def build_scene(index):
     bpy.ops.object.select_all(action="SELECT")
@@ -197,11 +209,8 @@ def animate_and_render(index):
     scene.render.fps = 24
     scene.frame_start = 1
     scene.frame_end = 96
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-    scene.render.ffmpeg.ffmpeg_preset = "REALTIME"
+    scene.frame_step = 3  # Render 32 frames per scene to keep CPU cost manageable.
+    scene.render.image_settings.file_format = "PNG"
     camera = scene.camera
     start_location = camera.location.copy()
     start_rotation = camera.rotation_euler.copy()
@@ -235,8 +244,20 @@ def animate_and_render(index):
                 for key in curve.keyframe_points:
                     key.interpolation = "BEZIER"
     scene.frame_set(1)
-    scene.render.filepath = os.path.join(out_dir, f"3d-scene-{index+1:02}.mp4")
+    # Render image frames, then encode with FFmpeg for cross-version reliability.
+    frame_dir = os.path.join(out_dir, f"frames-{index+1:02}")
+    shutil.rmtree(frame_dir, ignore_errors=True)
+    os.makedirs(frame_dir, exist_ok=True)
+    scene.render.filepath = os.path.join(frame_dir, "f_")
     bpy.ops.render.render(animation=True)
+    output_file = os.path.join(out_dir, f"3d-scene-{index+1:02}.mp4")
+    subprocess.run(
+        ["ffmpeg", "-y", "-framerate", "8", "-pattern_type", "glob",
+         "-i", os.path.join(frame_dir, "f_*.png"), "-c:v", "libx264",
+         "-pix_fmt", "yuv420p", output_file],
+        check=True,
+    )
+    shutil.rmtree(frame_dir, ignore_errors=True)
 
 for i in range(8):
     animate_and_render(i)
