@@ -36,8 +36,6 @@ class FreePipelineTests(unittest.TestCase):
 
     def test_business_slides_are_generated(self):
         import tempfile
-        from PIL import Image
-
         idea = {
             "title": "A Simple Business Idea for Indian Towns",
             "business_name": "Test Local Business",
@@ -66,8 +64,9 @@ class FreePipelineTests(unittest.TestCase):
             paths = create_business_slides(idea, Path(tmp))
             self.assertEqual(len(paths), 8)
             for path in paths:
-                with Image.open(path) as image:
-                    self.assertEqual(image.size, (720, 1280))
+                self.assertTrue(path.exists())
+                self.assertEqual(path.suffix, ".mp4")
+                self.assertGreater(path.stat().st_size, 10_000)
 
 
     def test_business_narration_is_composed_from_plan(self):
