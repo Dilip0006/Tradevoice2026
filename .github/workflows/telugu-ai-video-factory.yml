@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "video-factory/free_main.py"
+      - "video-factory/reel.py"
       - "video-factory/blender_business_visuals.py"
       - "video-factory/requirements.txt"
       - "video-factory/tests/**"
@@ -47,6 +48,7 @@ jobs:
       ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
       ELEVENLABS_MODEL_ID: eleven_multilingual_v2
       AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
+      AUTO_PUBLISH_REELS: ${{ vars.AUTO_PUBLISH_REELS || 'false' }}
       YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'private' }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -96,26 +98,31 @@ jobs:
           cd video-factory
           python -m unittest discover -s tests -v
 
-      - name: Generate and optionally publish videos
+      - name: Generate long-form video
         run: |
           cd video-factory
           python free_main.py
 
-      - name: Save topic history
+      - name: Generate Telugu Instagram Reel draft
+        run: |
+          cd video-factory
+          python reel.py
+
+      - name: Save generated topic histories
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add video-factory/state/topics.json
+          git add video-factory/state/topics.json video-factory/state/reels.json
           if ! git diff --cached --quiet; then
-            # Keep the freshly generated topic history, but base its commit on
-            # the latest remote main so concurrent edits cannot reject the push.
             cp video-factory/state/topics.json /tmp/topics-generated.json
+            cp video-factory/state/reels.json /tmp/reels-generated.json
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/topics-generated.json video-factory/state/topics.json
-            git add video-factory/state/topics.json
+            cp /tmp/reels-generated.json video-factory/state/reels.json
+            git add video-factory/state/topics.json video-factory/state/reels.json
             if ! git diff --cached --quiet; then
-              git commit -m "Update Telugu facts topic history [skip ci]"
+              git commit -m "Update Telugu video topic histories [skip ci]"
               git push origin HEAD:main
             fi
           fi
