@@ -16,6 +16,8 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFont
 
+from content_moderation import moderate_content
+
 import edge_tts
 import requests
 from dotenv import load_dotenv
@@ -1128,6 +1130,8 @@ def create_business_slides(idea: dict, output_dir: Path) -> list[Path]:
 
 def make_video(history: list[str]) -> tuple[str, dict]:
     idea = make_idea(history)
+    moderation = moderate_content(idea.get('title'), idea.get('description'), idea.get('narration'))
+    log.info('Content moderation: %s', moderation['status'])
     date = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
     path = OUTPUT / date / f"{date}-{slug(idea['topic'])}-{int(time.time())}.mp4"
     with tempfile.TemporaryDirectory(prefix="telugu-business-assets-") as tmp:
@@ -1163,6 +1167,7 @@ def make_video(history: list[str]) -> tuple[str, dict]:
         "voice_provider": "ElevenLabs" if os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_VOICE_ID") else "Edge TTS fallback",
         "video_file": str(path.relative_to(ROOT)),
         "publication": publication,
+        "content_moderation": moderation,
     }
     path.with_suffix(".json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     return idea["topic"], metadata
