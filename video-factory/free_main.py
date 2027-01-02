@@ -598,8 +598,10 @@ Do not invent market-size statistics, laws, grants, official partnerships or exa
             if len(idea["cost_breakdown"]) > 5 or len(idea["first_30_days"]) != 4 or len(idea["risks"]) > 3:
                 raise ValueError("Use 3–5 cost lines, exactly 4 first-month steps and 2–3 risks")
             validate_startup_cost_breakdown(idea)
-            if re.search(r"హామీ డబ్బు|డిపాజిట్", idea["revenue_model"]):
-                raise ValueError("Refundable deposit is not revenue. Put only rental/service fees in revenue_model.")
+            # A revenue explanation may correctly mention that a refundable deposit
+            # is NOT income. The monthly calculation is independently computed only
+            # from price_per_transaction_inr and transaction counts, so rejecting
+            # every mention of "deposit" here incorrectly rejects valid scripts.
             if len(idea["visual_keywords"]) != BUSINESS_VISUAL_COUNT:
                 raise ValueError("Need exactly 8 visual keywords")
             idea["sources"] = [
