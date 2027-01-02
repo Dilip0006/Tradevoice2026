@@ -82,6 +82,7 @@ def set_engine(scene):
     try:
         scene.render.engine = "BLENDER_EEVEE_NEXT"
     except (TypeError, ValueError):
+        # Blender versions before Eevee Next use the legacy engine.
         set_engine(scene)
     eevee_settings = getattr(scene, "eevee", None)
     if eevee_settings is not None and hasattr(eevee_settings, "taa_render_samples"):
