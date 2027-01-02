@@ -837,7 +837,7 @@ def render(images: list[Path], voice: Path, narration: str, output: Path, title:
 
         # Repeat the animated sequence until the narration is covered.
         sequence = tmpdir / "sequence.txt"
-        sequence.write_text("".join(f"file '{x.as_posix()}'\\n" for x in clips), encoding="utf-8")
+        sequence.write_text("".join(f"file '{x.as_posix()}'\n" for x in clips), encoding="utf-8")
         one_pass = tmpdir / "one-pass.mp4"
         ffmpeg(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(sequence),
                 "-c", "copy", str(one_pass)])
