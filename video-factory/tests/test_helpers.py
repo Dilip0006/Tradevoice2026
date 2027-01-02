@@ -35,33 +35,24 @@ class FreePipelineTests(unittest.TestCase):
 
 
     def test_business_slides_are_generated(self):
+        # Unit tests must not launch Blender and render eight real videos.
+        # Mock the external renderer and verify the output contract instead.
         import tempfile
-        idea = {
-            "title": "A Simple Business Idea for Indian Towns",
-            "business_name": "Test Local Business",
-            "innovation_mechanism": "ఇంటివద్దకు పరికరాల అద్దె సేవను తీసుకెళ్లడం.",
-            "what_existing_options_miss": "దుకాణానికి వెళ్లే సమయం ఆదా కాదు.",
-            "repeat_customer_reason": "ప్రతి నెల కొత్త పరికరాలు అవసరం అవుతాయి.",
-            "seasonality": "పరికరాలకు సంవత్సరం పొడవునా అవసరం ఉంటుంది.",
-            "estimated_startup_budget": "₹2,000–₹3,000",
-            "target_customer": "చిన్న పట్టణాల్లో ఉన్న కుటుంబాలు.",
-            "problem": "వారికి సమయం తక్కువగా ఉంటుంది.",
-            "solution": "వారి సమస్యను సులభంగా పరిష్కరించే సేవ.",
-            "how_customer_uses_it": "వారు ఫోన్ చేసి సమయం చెబుతారు. మనం వస్తువును ఇంటికి అందిస్తాం.",
-            "reusable_vs_consumable": "పెట్టె తిరిగి వస్తుంది. వాడిపోయిన పెన్ను మాత్రం మళ్లీ ఇవ్వాలి.",
-            "pricing_and_payment": "ఒక్కసారి వాడటానికి రూ. 100. ఇచ్చేటప్పుడు చెల్లించాలి.",
-            "nearby_competitor_check": "దగ్గరలోని మూడు దుకాణాల్లో ధరలు, సమయం అడిగి పోల్చాలి.",
-            "why_different": "సేవను ఇంటి దగ్గరే అందించడం.",
-            "cost_breakdown": ["5 × 100 = 500 — మొదటి ఖర్చు", "7 × 100 = 700 — రెండవ ఖర్చు", "6 × 100 = 600 — ప్యాకింగ్"],
-            "revenue_model": "ఒక్క సేవకు ₹50 తీసుకోవడం.",
-            "sample_monthly_calculation": "20 సేవలు × ₹50 = ₹1,000 ఆదాయం.",
-            "customer_getting_plan": "మొదటి కస్టమర్లను పొరుగువారిలో వెతకాలి.",
-            "first_30_days": ["మొదటి వారం నమూనా", "రెండవ వారం పరీక్ష", "మూడవ వారం ప్రచారం", "నాలుగవ వారం అమ్మకం"],
-            "test_before_spending": "ముందుగా ఐదుగురికి నమూనా చూపించాలి.",
-            "risks": ["ఖర్చు పెరగవచ్చు.", "కస్టమర్లు ఆలస్యంగా రావచ్చు."],
-        }
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        def fake_blender(command, **kwargs):
+            output_dir = Path(command[-1])
+            output_dir.mkdir(parents=True, exist_ok=True)
+            for index in range(1, 9):
+                (output_dir / f"3d-scene-{index:02}.mp4").write_bytes(b"mock-video" * 2000)
+            return SimpleNamespace(returncode=0, stderr="", stdout="mock render complete")
+
+        idea = {"title": "Test Local Business"}
         with tempfile.TemporaryDirectory() as tmp:
-            paths = create_business_slides(idea, Path(tmp))
+            with patch("free_main.subprocess.run", side_effect=fake_blender) as renderer:
+                paths = create_business_slides(idea, Path(tmp))
+            renderer.assert_called_once()
             self.assertEqual(len(paths), 8)
             for path in paths:
                 self.assertTrue(path.exists())
