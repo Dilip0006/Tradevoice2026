@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b13">
+<title>DIL MUSIC AI — Free Song Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090b13;--panel:#121725;--line:#273047;--muted:#a5afc4;--text:#f5f7ff;--accent:#a78bfa;--accent2:#5eead4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#28204b 0,transparent 42%),radial-gradient(ellipse at 95% 10%,#123b42 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.04em}.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#111827;font-size:21px}.pill{border:1px solid #38514e;color:#a7f3d0;background:#102c2a;padding:6px 11px;border-radius:99px;font-size:12px}
+.hero{padding:28px 0 22px}.eyebrow{color:var(--accent2);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.02;letter-spacing:-.045em;margin:10px 0 12px}.hero h1 span{background:linear-gradient(90deg,#c4b5fd,#5eead4);background-clip:text;color:transparent}.hero p{max-width:670px;color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}.card{background:linear-gradient(180deg,#151c2c,#101522);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 16px 40px #0003}.card h2{font-size:18px;margin:0 0 4px}.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 7px}input,select,textarea{width:100%;background:#0b101c;border:1px solid #303a51;color:var(--text);border-radius:11px;padding:12px 13px;font:inherit;outline:none}textarea{min-height:145px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#a78bfa,#5eead4);color:#111827}.btn.secondary{background:#222b40;color:#e9edfa;border:1px solid #39445c}.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.notice{font-size:12px;color:#bac5d8;background:#0c1420;border:1px solid #26354a;padding:12px 14px;border-radius:12px;margin-top:14px}
+.engine{margin-top:18px}.engine iframe{width:100%;height:900px;border:1px solid var(--line);border-radius:16px;background:#111827}.engine-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.engine-head p{color:var(--muted);font-size:13px;margin:3px 0 0}.link{color:#a5f3fc;text-decoration:none}.link:hover{text-decoration:underline}
+footer{color:#7f8ba3;font-size:12px;margin-top:24px;text-align:center}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.top{align-items:flex-start}.engine iframe{height:1050px}.wrap{padding-top:18px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">♫</div><div>DIL MUSIC AI <div style="font-size:10px;color:#9aa6bd;font-weight:600;letter-spacing:.18em">YOUR FREE SONG STUDIO</div></div></div><div class="pill">OPEN-SOURCE ENGINE</div></header>
+<section class="hero"><div class="eyebrow">WRITE IT · SHAPE IT · HEAR IT</div><h1>Your lyrics.<br><span>Your own sound.</span></h1><p>Create original song ideas from your lyrics and style. Start with the prompt builder, then use the free community music engine below to generate audio.</p></section>
+<section class="grid">
+<div class="card"><h2>01 · Build your song prompt</h2><p class="sub">Choose a language and sound, then copy a ready-to-use prompt.</p>
+<label for="lang">Lyrics language</label><select id="lang"><option>Hindi</option><option>Telugu</option><option>English</option><option>Spanish</option><option>Other / Auto</option></select>
+<div class="row"><div><label for="genre">Genre</label><select id="genre"><option>Modern Hindi pop</option><option>Romantic Bollywood-style pop</option><option>Sad acoustic ballad</option><option>Dance pop</option><option>Indie folk</option><option>Hip-hop / rap</option><option>Lo-fi</option><option>Devotional</option></select></div><div><label for="voice">Vocal direction</label><select id="voice"><option>Warm expressive male vocal</option><option>Soft female vocal</option><option>Male-female duet</option><option>Instrumental only</option></select></div></div>
+<div class="row"><div><label for="mood">Mood</label><select id="mood"><option>Emotional and catchy</option><option>Dreamy and romantic</option><option>Heartbroken and cinematic</option><option>Energetic and uplifting</option><option>Chill and intimate</option></select></div><div><label for="tempo">Tempo</label><select id="tempo"><option>Mid-tempo</option><option>Slow</option><option>Upbeat</option><option>Fast dance</option></select></div></div>
+<label for="lyrics">Your lyrics (optional in this prompt builder)</label><textarea id="lyrics" placeholder="Paste your original lyrics here…"></textarea>
+<div class="btns"><button class="btn" id="copy">Copy song prompt</button><button class="btn secondary" id="clear">Clear</button></div>
+<div class="notice" id="status" aria-live="polite">Tip: Paste your lyrics into the music engine's lyrics field as well. The prompt builder does not upload or store your lyrics.</div>
+</div>
+<div class="card"><h2>02 · How to generate</h2><p class="sub">The model runs on a separate community-hosted service; GitHub Pages only hosts this interface.</p>
+<ol style="padding-left:20px;color:#d5dced"><li>Copy your prompt from this panel.</li><li>In the music engine below, paste it into the description/style field.</li><li>Paste your lyrics into its lyrics box and choose Generate.</li><li>Listen, then download the generated audio if the engine offers it.</li></ol>
+<div class="notice"><strong>Free-use note:</strong> the community GPU may queue, sleep, or have usage limits. This is not unlimited guaranteed compute. Never enter passwords or private keys here.</div>
+<div class="btns"><a class="btn secondary" style="text-decoration:none;display:inline-block" href="https://huggingface.co/spaces/ACE-Music/Ace-Step-v1.5" target="_blank" rel="noopener">Open engine in new tab ↗</a></div>
+</div>
+</section>
+<section class="engine card"><div class="engine-head"><div><h2>03 · Music generation engine</h2><p>ACE-Step community demo · open-source music model</p></div><a class="link" href="https://huggingface.co/spaces/ACE-Music/Ace-Step-v1.5" target="_blank" rel="noopener">Open full screen ↗</a></div>
+<iframe title="ACE-Step music generation demo" src="https://ace-music-ace-step-v1-5.hf.space" loading="lazy" allow="clipboard-read; clipboard-write; autoplay"></iframe>
+<div class="notice">If the embedded demo does not load on your phone, tap “Open engine in new tab”. Generation availability depends on the host's free GPU queue.</div>
+</section>
+<footer>DIL MUSIC AI · Independent open-source music workspace. Not affiliated with Suno or ACE-Music.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function makePrompt(){const parts=[$('genre').value,$('mood').value,$('tempo').value,$('voice').value,'clear modern production','original melody and arrangement','avoid imitating any existing song or artist'];return 'Create an original '+$('lang').value+' song. Style: '+parts.join(', ')+'.';}
+$('copy').addEventListener('click',async()=>{const lyrics=$('lyrics').value.trim();const text=makePrompt()+(lyrics?'\n\nLyrics:\n'+lyrics:'');try{await navigator.clipboard.writeText(text);$('status').textContent='Prompt copied. Paste it into the engine below; paste the lyrics into its lyrics field too.';}catch(e){$('status').textContent=text;}});
+$('clear').addEventListener('click',()=>{$('lyrics').value='';$('status').textContent='Lyrics cleared from this page.';});
+</script>
+</body>
+</html>
