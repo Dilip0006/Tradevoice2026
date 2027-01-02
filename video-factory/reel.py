@@ -4,6 +4,8 @@ from pathlib import Path
 
 import requests
 
+from content_moderation import moderate_content
+
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "output" / "reels"
 HISTORY = ROOT / "state" / "reels.json"
@@ -126,6 +128,9 @@ def main():
     HISTORY.parent.mkdir(parents=True, exist_ok=True)
     done = json.loads(HISTORY.read_text(encoding="utf-8")) if HISTORY.exists() else []
     data = write_script(done)
+    moderation = moderate_content(data.get("topic"), data.get("caption"), *[scene.get("say", "") for scene in data.get("scenes", [])], *[scene.get("screen", "") for scene in data.get("scenes", [])])
+    print("Content moderation:", moderation["status"])
+    data["content_moderation"] = moderation
     (OUT / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     voices = []
     for i, scene in enumerate(data["scenes"]):
